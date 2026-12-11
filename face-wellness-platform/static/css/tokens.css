@@ -1,0 +1,63 @@
+/* Design tokens. The decisions live in DESIGN.md; this file is where they become values.
+   Palette: paper base, ink-navy text, one leaf-green action colour (from the logo). Signal colours are for state only.
+   Contrast on paper (#F6F2EA): ink 14:1, ink-2 7:1, ink-3 5:1; white on --accent 5.3:1. */
+:root {
+  /* base */
+  --paper: #f6f2ea;
+  --paper-2: #ece6d9;
+  --card: #fbf9f4;
+  --hair: rgba(20, 40, 61, 0.16);
+  --hair-strong: rgba(20, 40, 61, 0.55);
+
+  /* text */
+  --ink: #14283d;
+  --ink-2: #44546a;
+  --ink-3: #5b6a7e;
+  --ink-faint: #8a96a6;      /* decoration only (disabled, placeholder) */
+
+  /* the colours */
+  --deep: #0d3b52;           /* dominant: headings, active nav, login panel */
+  --deep-2: #164e69;
+  --accent: #1f7a5c;         /* the one action colour: primary buttons, links, focus */
+  --accent-dark: #165c45;
+  --accent-wash: #e3efe8;    /* only behind selected state */
+
+  /* signals (state only) */
+  --ok: #2b6e43;      --ok-bg: #e3efe6;    --ok-line: #b5d3bf;
+  --warn: #8a5a00;    --warn-bg: #f7ead0;  --warn-line: #e5cf9c;
+  --bad: #a3281d;     --bad-bg: #f6dfda;   --bad-line: #e5b5ac;
+  --info: #0d3b52;    --info-bg: #e4ecef;  --info-line: #bccdd5;
+  --terra: #b5471b;
+
+  /* type */
+  --font-display: "Newsreader", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --font: "Public Sans", "Trebuchet MS", Verdana, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --t-xs: 0.75rem;
+  --t-sm: 0.875rem;
+  --t-md: 1rem;
+  --t-lg: 1.1875rem;
+  --t-xl: 1.5rem;
+  --t-2xl: 2rem;
+  --t-hero: clamp(2.25rem, 4.6vw, 3.5rem);
+  --leading: 1.6;
+  --measure: 70ch;
+
+  /* space (4px grid) */
+  --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2.25rem; --s-7: 3.5rem; --s-8: 5rem;
+
+  /* radius system: tags, controls and cards, floating things. Nothing else. */
+  --r-tag: 2px;
+  --r: 4px;
+  --r-float: 8px;
+
+  /* the single shadow, only for things that float */
+  --float: 0 10px 30px rgba(20, 40, 61, 0.18);
+
+  /* layout */
+  --topbar-h: 64px;
+  --content-max: 1120px;
+  --focus: 0 0 0 3px rgba(31, 122, 92, 0.35);
+
+  --z-top: 30; --z-overlay: 50; --z-modal: 60; --z-toast: 80;
+}
