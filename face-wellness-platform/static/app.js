@@ -72,31 +72,23 @@ function shell(nav, active, inner) {
   wireUserMenu();
 }
 const ROLE_LABEL = { admin: 'Platform admin', doctor: 'Doctor', patient: 'Patient' };
-function previewChip() {
-  if (!me.viewing_as) return '';
-  return `<span class="preview-chip" title="You stay signed in as ${esc(me.viewing_as.admin_name)}. The preview is read-only and face photos are hidden.">${icon('eye', 'sm')} Previewing as ${ROLE_LABEL[me.role] || esc(me.role)}: ${esc(me.name)}<button class="preview-exit" type="button" data-um-exit>Exit</button></span>`;
-}
+function previewChip() { return ''; }
 function userMenuHtml() {
-  const va = me.viewing_as; const mi = (k, ic, t) => `<button class="menu-item" role="menuitem" data-um="${k}">${icon(ic, 'sm')} ${t}</button>`;
-  const switchable = me.role === 'admin' || !!va;      // only an admin can switch view (also while previewing, to jump straight to someone else)
+  const mi = (k, ic, t) => `<button class="menu-item" role="menuitem" data-um="${k}">${icon(ic, 'sm')} ${t}</button>`;
   return `<div class="menu" id="usermenu"><button class="user-btn" id="umbtn" aria-haspopup="menu" aria-expanded="false"><span class="avatar">${esc(initials(me.name))}</span><span class="label">${esc(me.name)}</span><span aria-hidden="true">▾</span></button>
-    <div class="menu-panel" id="umenu" role="menu" hidden><div class="menu-head"><strong>${esc(me.name)}</strong><div class="small muted">${esc(me.email)}</div><div class="small muted">${esc(ROLE_LABEL[me.role] || me.role)}</div>
-    ${va ? `<div class="small muted" style="margin-top:6px">Previewing: signed in as ${esc(va.admin_name)}</div>` : ''}</div>
-    ${me.role === 'patient' && !va ? mi('intake', 'form', 'My health form') + mi('doctor', 'doctor', 'My doctor') : ''}${mi('profile', 'user', 'Profile')}${va ? '' : mi('password', 'key', 'Change password')}${switchable ? mi('view', 'eye', 'Switch view') : ''}${va ? mi('exit', 'out', 'Back to admin view') : ''}${mi('logout', 'out', 'Log out')}</div></div>`;
+    <div class="menu-panel" id="umenu" role="menu" hidden><div class="menu-head"><strong>${esc(me.name)}</strong><div class="small muted">${esc(me.email)}</div><div class="small muted">${esc(ROLE_LABEL[me.role] || me.role)}</div></div>
+    ${me.role === 'patient' ? mi('intake', 'form', 'My health form') + mi('doctor', 'doctor', 'My doctor') : ''}${mi('profile', 'user', 'Profile')}${mi('password', 'key', 'Change password')}${mi('logout', 'out', 'Log out')}</div></div>`;
 }
 function wireUserMenu() {
   const btn = $('#umbtn'), panel = $('#umenu'); if (!btn) return;
   btn.onclick = e => { e.stopPropagation(); panel.hidden = !panel.hidden; btn.setAttribute('aria-expanded', String(!panel.hidden)); };
   panel.onclick = e => { const b = e.target.closest('[data-um]'); if (!b) return; panel.hidden = true; userAction(b.dataset.um); };
-  const x = $('[data-um-exit]'); if (x) x.onclick = () => userAction('exit');
 }
 async function userAction(k) {
   if (k === 'logout') { sessionStorage.removeItem('fvwiz'); await api('/logout', { method: 'POST' }); me = null; location.hash = ''; boot(); }
-  else if (k === 'exit') { try { await api('/view-as/exit', { method: 'POST' }); me = await api('/me'); location.hash = '#/home'; route(); } catch (e) { toast(e.message, 'error'); } }
   else if (k === 'intake' || k === 'doctor') location.hash = '#/' + k;
   else if (k === 'profile') profileModal();
   else if (k === 'password') passwordModal();
-  else if (k === 'view') viewAsModal();
 }
 async function profileModal() {
   let extra = '';
@@ -117,29 +109,6 @@ function passwordModal() {
     const v = id => m.el.querySelector('#' + id).value, err = t => { m.el.querySelector('#pwerr').innerHTML = alertBox('error', esc(t), 'alert'); };
     if (v('pw1') !== v('pw2')) return err('The two new passwords do not match.');
     try { await api('/me/password', { method: 'PUT', body: { current: v('pw0'), new: v('pw1') } }); m.close(); toast('Password changed', 'success'); } catch (e) { err(e.message); }
-  };
-}
-async function viewAsModal() {
-  const cur = me.viewing_as ? { role: me.role, id: me.id } : null;
-  const m = modal('Switch view', `<div class="stack"><p class="muted">See the app exactly as another kind of user would. You stay signed in as yourself: only what is shown changes. The preview is read-only, and face photos stay hidden.</p>
-    <div class="field"><label for="vr">View as</label><select class="select" id="vr"><option value="doctor">Doctor</option><option value="patient">Patient</option></select></div>
-    <div class="field" id="vpf"><label for="vp" id="vpl">Doctor <span class="req">*</span></label><select class="select" id="vp"><option value="">Select a doctor…</option></select><span class="field-error" id="vperr" role="alert"></span></div>
-    <div class="hint" id="vst" role="status" aria-live="polite"></div></div>`, '<button class="btn btn-secondary" data-close>Cancel</button><button class="btn btn-primary" id="vapply">Switch view</button>');
-  const q = id => m.el.querySelector('#' + id); let rows = [];
-  const load = async () => {
-    const role = q('vr').value; q('vpl').innerHTML = (role === 'doctor' ? 'Doctor' : 'Patient') + ' <span class="req">*</span>'; q('vperr').textContent = ''; q('vst').textContent = 'Loading…';
-    q('vp').innerHTML = `<option value="">Select a ${role}…</option>`;
-    try {
-      rows = await api('/admin/users?role=' + role); q('vst').textContent = rows.length ? '' : `There are no ${role}s yet.`;
-      q('vp').innerHTML += rows.map(r => `<option value="${r.id}">${esc(r.name)} — ${esc(r.detail || r.email)}</option>`).join('');
-      if (cur && cur.role === role) q('vp').value = String(cur.id);
-    } catch (e) { q('vst').textContent = `The list could not be loaded: ${e.message}`; }
-  };
-  q('vr').onchange = load; if (cur) q('vr').value = cur.role; await load();
-  q('vapply').onclick = async () => {
-    if (!q('vp').value) { q('vperr').textContent = `Select a ${q('vr').value}.`; return; }
-    try { if (me.viewing_as) await api('/view-as/exit', { method: 'POST' }); await api('/admin/view-as', { method: 'POST', body: { user_id: +q('vp').value } }); m.close(); me = await api('/me'); location.hash = '#/home'; route(); }
-    catch (er) { q('vperr').textContent = er.message; }
   };
 }
 async function rescheduleModal(id, when, who) {
@@ -199,7 +168,7 @@ function reliabilityHtml(f) {
 const PHOTO_VIEWS = [['front', 'Front'], ['left', 'Left side'], ['right', 'Right side']];
 function photoGallery(scanId, views, has3d) {
   if (!views || !views.length) return '<p class="muted small">No photos are stored for this scan.</p>';
-  if (me.viewing_as) return '<p class="muted small">Face photos are hidden in admin view.</p>';
+  if (me.role === 'admin') return '<p class="muted small">Face photos are hidden in admin view.</p>';
   const btn3d = has3d ? `<p style="margin:0 0 12px"><button class="btn btn-secondary btn-sm" type="button" data-face3d="${scanId}">${icon('eye', 'sm')} View 3D face map</button> <span class="muted small">your photos stitched into one face, with each spot placed once</span></p>` : '';
   return btn3d + `<div class="photo-gallery">${PHOTO_VIEWS.filter(([k]) => views.includes(k)).map(([k, l]) => `<figure><img loading="lazy" src="/api/scans/${scanId}/photo/${k}/annotated" data-sid="${scanId}" data-view="${k}" data-kind="annotated" alt="${l} photo with zones and spots marked">
     <figcaption>${l} · <button class="link-btn small" type="button" data-photo-toggle>show original</button></figcaption></figure>`).join('')}</div>`;

@@ -15,7 +15,6 @@ mailer.load_env(os.path.join(HERE, ".env"))       # SMTP settings for real email
 DEV = os.environ.get("WELLNESS_DEV") == "1"       # enables the test-only endpoint that accepts raw zone counts
 DB_PATH = os.environ.get("WELLNESS_DB", os.path.join(HERE, "data", "platform.db"))
 SESSION_SECONDS = 8 * 3600
-VIEW_AS_SECONDS = 2 * 3600          # an admin "view as" session is shorter and read-only
 PHOTO_DIR = os.path.join(os.path.dirname(DB_PATH), "scan_photos")
 FACE3D_DIR = os.path.join(os.path.dirname(DB_PATH), "scan_3d")           # per scan: <id>.json (mesh + unique spots + summary) and <id>.jpg (stitched face texture): face images, same privacy as the photos
 BOOKING_WINDOW_DAYS = 60
@@ -86,25 +85,25 @@ def check_pw(pw, stored):
     except Exception: return False
 
 
-def make_token(uid, via=None):
-    life = VIEW_AS_SECONDS if via else SESSION_SECONDS; body = f"{uid}.{int(time.time()) + life}" + (f".{via}" if via else "")
+def make_token(uid):
+    body = f"{uid}.{int(time.time()) + SESSION_SECONDS}"
     return base64.urlsafe_b64encode(body.encode()).decode() + "." + hmac.new(_secret(), body.encode(), "sha256").hexdigest()
 
 
 def read_token(tok):
-    """Returns (user_id, via_admin_id or None), or (None, None) if the token is invalid or expired."""
+    """Returns the user_id, or None if the token is invalid or expired."""
     try:
         b64, sig = tok.split("."); body = base64.urlsafe_b64decode(b64).decode()
-        if not hmac.compare_digest(hmac.new(_secret(), body.encode(), "sha256").hexdigest(), sig): return None, None
-        parts = body.split("."); return (int(parts[0]), int(parts[2]) if len(parts) > 2 else None) if int(parts[1]) > time.time() else (None, None)
-    except Exception: return None, None
+        if not hmac.compare_digest(hmac.new(_secret(), body.encode(), "sha256").hexdigest(), sig): return None
+        uid, exp = body.split("."); return int(uid) if int(exp) > time.time() else None
+    except Exception: return None
 
 
 def current_user(request: Request, db=Depends(get_db)):
-    uid, via = read_token(request.cookies.get("session", ""))
+    uid = read_token(request.cookies.get("session", ""))
     u = db.execute("SELECT id, role, name, email FROM users WHERE id=?", (uid,)).fetchone() if uid else None
     if not u: raise HTTPException(401, "Please log in")
-    return {**dict(u), "via": via}
+    return dict(u)
 
 
 def need(role):
@@ -136,15 +135,6 @@ async def revalidate_static(request: Request, call_next):
     resp = await call_next(request)
     if request.url.path.startswith("/static/") or request.url.path == "/": resp.headers["Cache-Control"] = "no-cache"
     return resp
-
-
-@app.middleware("http")
-async def read_only_when_viewing_as(request: Request, call_next):
-    """While an admin is viewing as another user nothing can be changed: every non-GET call is refused except leaving that view or signing out."""
-    tok = request.cookies.get("session")
-    if tok and request.method not in ("GET", "HEAD", "OPTIONS") and request.url.path not in ("/api/view-as/exit", "/api/logout"):
-        if read_token(tok)[1]: return JSONResponse({"detail": "Read-only: you are viewing as another user. Return to your admin view to make changes."}, status_code=403)
-    return await call_next(request)
 
 
 class Login(BaseModel): email: str; password: str
@@ -225,8 +215,6 @@ def me(u=Depends(current_user), db=Depends(get_db)):
         u["onboarding"] = {"needs_intake": p["intake_json"] is None, "needs_scan": scans == 0, "needs_doctor": p["doctor_id"] is None, "doctor_id": p["doctor_id"]}
         pr = insights.progress(_scan_rows(db, u["id"])); u["scan_status"] = {"status": pr["status"], "due": pr["due"], "days_since": pr["days_since"], "next_due": pr["next_due"]}
     u["created"] = db.execute("SELECT created FROM users WHERE id=?", (u["id"],)).fetchone()["created"]
-    via = u.pop("via", None); adm = db.execute("SELECT id, name FROM users WHERE id=?", (via,)).fetchone() if via else None
-    u["viewing_as"] = {"admin_id": adm["id"], "admin_name": adm["name"]} if adm else None
     return u
 
 
@@ -462,22 +450,22 @@ def scan(b: ScanReq, u=Depends(need("patient")), db=Depends(get_db)):
 
 
 def _may_view_scan(u, patient_id, db):
-    """Face images of a scan: the patient who took it and every doctor that patient has had. Never admins, including an admin viewing as someone else."""
-    if u.get("via") or u["role"] == "admin": raise HTTPException(403, "Face photos are private to the patient and their doctors")
+    """Face images of a scan: the patient who took it and every doctor that patient has had. Never admins."""
+    if u["role"] == "admin": raise HTTPException(403, "Face photos are private to the patient and their doctors")
     return (u["role"] == "patient" and u["id"] == patient_id) or (u["role"] == "doctor" and db.execute("SELECT 1 FROM patient_doctors WHERE patient_id=? AND doctor_id=?", (patient_id, u["id"])).fetchone() is not None)
 
 
 @app.get("/api/scans/{sid}/photo/{view}/{kind}")
 def scan_photo(sid: int, view: str, kind: str, u=Depends(current_user), db=Depends(get_db)):
-    """A stored face photo. Allowed for the patient who took it and for every doctor that patient has had. Never for admins, including an admin viewing as someone else."""
-    if u.get("via") or u["role"] == "admin": raise HTTPException(403, "Face photos are private to the patient and their doctors")
+    """A stored face photo. Allowed for the patient who took it and for every doctor that patient has had. Never for admins."""
+    if u["role"] == "admin": raise HTTPException(403, "Face photos are private to the patient and their doctors")
     row = db.execute("SELECT s.patient_id, ph.sha FROM scans s JOIN scan_photos ph ON ph.scan_id=s.id WHERE s.id=? AND ph.view=? AND ph.kind=?", (sid, view, kind)).fetchone()
     if not row or not _may_view_scan(u, row["patient_id"], db): raise HTTPException(404, "Not found")
     return FileResponse(os.path.join(PHOTO_DIR, row["sha"][:2], row["sha"] + ".jpg"), media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
 
 
 def _face3d_file(sid, ext, u, db):
-    if u.get("via") or u["role"] == "admin": raise HTTPException(403, "Face photos are private to the patient and their doctors")
+    if u["role"] == "admin": raise HTTPException(403, "Face photos are private to the patient and their doctors")
     row = db.execute("SELECT patient_id FROM scans WHERE id=?", (sid,)).fetchone(); p = os.path.join(FACE3D_DIR, f"{sid}.{ext}")
     if not row or not _may_view_scan(u, row["patient_id"], db) or not os.path.exists(p): raise HTTPException(404, "Not found")
     return p
@@ -672,7 +660,7 @@ class Resched(BaseModel): start: str; reason: str = ""
 def _own_appointment(db, aid, u):
     a = db.execute("SELECT a.*, pu.name AS patient_name, pu.email AS patient_email, du.name AS doctor_name, du.email AS doctor_email FROM appointments a "
                    "JOIN users pu ON pu.id=a.patient_id JOIN users du ON du.id=a.doctor_id WHERE a.id=?", (aid,)).fetchone()
-    mine = a and not u.get("via") and ((u["role"] == "patient" and a["patient_id"] == u["id"]) or (u["role"] == "doctor" and a["doctor_id"] == u["id"]))
+    mine = a and ((u["role"] == "patient" and a["patient_id"] == u["id"]) or (u["role"] == "doctor" and a["doctor_id"] == u["id"]))
     if not mine: raise HTTPException(404, "Not found")
     return a
 
@@ -811,39 +799,6 @@ def admin_patient(pid: int, u=Depends(need("admin")), db=Depends(get_db)):
     return {**dict(p), "intake": _intake(db, pid), "scan_summary": {"count": n, "last": last["created"] if last else None, "private": True},
             "assignments": _appt_rows(db.execute("SELECT du.name AS doctor, pd.start_ts, pd.end_ts, pd.reason FROM patient_doctors pd JOIN users du ON du.id=pd.doctor_id WHERE pd.patient_id=? ORDER BY pd.id", (pid,))),
             "appointments": _appt_rows(db.execute(f"SELECT a.id, a.start_ts, a.end_ts, a.status, a.reason, a.note, {RS}, du.name AS doctor FROM appointments a JOIN users du ON du.id=a.doctor_id WHERE a.patient_id=? ORDER BY a.start_ts DESC", (pid,)))}
-
-
-def admin_or_previewing_admin(u=Depends(current_user), db=Depends(get_db)):
-    """The admin, or an admin who is currently previewing someone else's screens (so they can jump straight to another preview)."""
-    if u["role"] == "admin" or (u.get("via") and db.execute("SELECT 1 FROM users WHERE id=? AND role='admin'", (u["via"],)).fetchone()): return u
-    raise HTTPException(403, "admin access only")
-
-
-@app.get("/api/admin/users")
-def admin_users(role: str = "doctor", u=Depends(admin_or_previewing_admin), db=Depends(get_db)):
-    """Doctors or patients the admin can view the interface as (read-only)."""
-    if role not in ("doctor", "patient"): raise HTTPException(422, "role must be doctor or patient")
-    if role == "doctor": q = "SELECT u.id, u.name, u.email, d.specialization AS detail FROM users u JOIN doctors d ON d.user_id=u.id ORDER BY u.name"
-    else: q = "SELECT u.id, u.name, u.email, COALESCE(du.name, 'no doctor yet') AS detail FROM users u JOIN patients p ON p.user_id=u.id LEFT JOIN users du ON du.id=p.doctor_id ORDER BY u.name"
-    return _appt_rows(db.execute(q))
-
-
-class ViewAs(BaseModel): user_id: int
-
-
-@app.post("/api/admin/view-as")
-def view_as(b: ViewAs, request: Request, response: Response, u=Depends(need("admin")), db=Depends(get_db)):
-    t = db.execute("SELECT id, role, name FROM users WHERE id=? AND role IN ('doctor','patient')", (b.user_id,)).fetchone()
-    if not t: raise HTTPException(404, "No such doctor or patient")
-    session_cookie(request, response, make_token(t["id"], via=u["id"]), VIEW_AS_SECONDS); return {"role": t["role"], "name": t["name"]}
-
-
-@app.post("/api/view-as/exit")
-def exit_view_as(request: Request, response: Response, db=Depends(get_db)):
-    uid, via = read_token(request.cookies.get("session", ""))
-    adm = db.execute("SELECT id, role FROM users WHERE id=? AND role='admin'", (via,)).fetchone() if via else None
-    if not adm: raise HTTPException(409, "You are not viewing as another user")
-    session_cookie(request, response, make_token(adm["id"]), SESSION_SECONDS); return {"role": "admin"}
 
 
 @app.get("/api/admin/analytics")

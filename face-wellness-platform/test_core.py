@@ -323,25 +323,15 @@ def test_scan_photos_visible_only_to_the_patient_and_every_doctor_they_have_had(
     a = ad.get(f"/api/admin/patients/{pid}").json(); assert "scans" not in a and "progress" not in a and a["scan_summary"]["count"] >= 1 and a["scan_summary"]["private"] is True
 
 
-def test_admin_view_as_is_read_only_hides_photos_and_is_reversible(world, monkeypatch):
-    p = new_patient("Vas", "vas@t.io"); pick(p, world["d1"]); sid = _scan_with_photos(p, monkeypatch); pid = p.get("/api/me").json()["id"]
-    ad = login("admin@t.io"); users = ad.get("/api/admin/users?role=doctor").json(); assert {u["id"] for u in users} >= {world["d1"], world["d2"]} and ad.get("/api/admin/users?role=patient").json()
-    assert login("d1@t.io").get("/api/admin/users").status_code == 403 and ad.get("/api/admin/users?role=admin").status_code == 422
-    assert ad.post("/api/admin/view-as", json={"user_id": 999999}).status_code == 404
-    assert ad.post("/api/admin/view-as", json={"user_id": world["d1"]}).status_code == 200
-    me = ad.get("/api/me").json(); assert me["role"] == "doctor" and me["viewing_as"]["admin_name"] == "Admin"
-    assert ad.get("/api/doctor/summary").status_code == 200                                      # the doctor's screens load
-    assert ad.get("/api/admin/users?role=patient").status_code == 200                            # the preview can list people to jump to another preview
-    assert ad.get("/api/admin/stats").status_code == 403                                         # but no other admin data
-    assert ad.get(f"/api/scans/{sid}/photo/front/original").status_code == 403                     # but photos stay hidden
-    assert ad.post("/api/doctor/appointments/1/note", json={"summary": "x"}).status_code == 403    # nothing can be changed
-    assert ad.put("/api/me/password", json={"current": PW, "new": "another-pass-9"}).status_code == 403
-    assert ad.post("/api/admin/view-as", json={"user_id": world["d2"]}).status_code == 403
-    assert ad.post("/api/view-as/exit").status_code == 200 and ad.get("/api/me").json()["role"] == "admin" and ad.get("/api/me").json()["viewing_as"] is None
-    assert ad.post("/api/view-as/exit").status_code == 409                                       # not viewing as anyone any more
-    assert ad.post("/api/admin/view-as", json={"user_id": pid}).status_code == 200 and ad.get("/api/patient/scans").status_code == 200 and ad.get("/api/me").json()["role"] == "patient"
-    assert ad.get(f"/api/scans/{sid}/photo/front/original").status_code == 403                     # viewing as the patient does not reveal their photos either
-    ad.post("/api/view-as/exit"); assert p.post("/api/admin/view-as", json={"user_id": world["d1"]}).status_code == 403
+def test_admin_has_no_access_to_other_accounts(world, monkeypatch):
+    p = new_patient("Vas", "vas@t.io"); pick(p, world["d1"]); sid = _scan_with_photos(p, monkeypatch)
+    ad = login("admin@t.io")
+    assert ad.get("/api/admin/users").status_code == 404                                           # the view-as feature no longer exists
+    assert ad.post("/api/admin/view-as", json={"user_id": world["d1"]}).status_code == 404
+    assert ad.post("/api/view-as/exit").status_code == 404
+    assert ad.get("/api/doctor/summary").status_code == 403                                        # admin cannot act as a doctor
+    assert ad.get("/api/patient/scans").status_code == 403                                         # or as a patient
+    assert ad.get(f"/api/scans/{sid}/photo/front/original").status_code == 403                     # photos stay hidden from admin
 
 
 def test_change_password():
@@ -504,7 +494,6 @@ def test_3d_face_map_follows_the_photo_privacy_rules(world, monkeypatch):
     assert d1.get(url).status_code == 200 and d2.get(url).status_code == 404 and ad.get(url).status_code == 403 and ad.get(aurl).status_code == 403
     assert client().get(url).status_code == 401 and new_patient("O3", "o3@t.io").get(url).status_code == 404 and p.get(f"/api/scans/{sid + 999}/face3d").status_code == 404
     assert p.get("/api/patient/scans").json()[0]["face3d"] is True and d1.get(f"/api/doctor/patients/{pid}").json()["scans"][0]["face3d"] is True
-    ad.post("/api/admin/view-as", json={"user_id": pid}); assert ad.get(url).status_code == 403                                      # an admin previewing as the patient still cannot
 
 
 # ---------------------------------------------------------------- analysis models and explanations
