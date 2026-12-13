@@ -1,6 +1,6 @@
 """Creates demo data (rebuilds the demo DB every time).  python3 seed.py = large demo: 8 doctors, ~36 patients with many scans using REAL photos (stored, visible only to the patient and their doctors),
 switched doctors and a full calendar. Needs the photo cache: python3 demo_data.py build ~/Downloads/patients_part1.   python3 seed.py --quick = the small synthetic demo (no photos).
-DEMO LOGINS (local prototype only):   admin@demo.local / doctor1..8@demo.local / patient1..36@demo.local   password for all: Demo-pass-2026"""
+DEMO LOGINS (local prototype only):   admin@faceveda.local / doctor1..8@faceveda.local / patient1..36@faceveda.local   password for all: Demo-pass-2026"""
 import json, os, sys
 from datetime import datetime, timedelta
 
@@ -17,19 +17,19 @@ def quick():
     if os.path.exists(A.DB_PATH): os.remove(A.DB_PATH)
     A.init_db(); db = A.connect(); now = datetime.now().isoformat(timespec="seconds")
     def user(role, name, email): return db.execute("INSERT INTO users(role,name,email,pw_hash,created) VALUES(?,?,?,?,?)", (role, name, email, A.hash_pw(PW), now)).lastrowid
-    user("admin", "Platform Admin", "admin@demo.local")
+    user("admin", "Platform Admin", "admin@faceveda.local")
     docs = []
-    for name, em, spec, focus in (("Dr. Asha Rao", "doctor1@demo.local", "Ayurveda: digestive and stress", ["digestive", "stress_sleep"]),
-                                  ("Dr. Wei Chen", "doctor2@demo.local", "Integrative medicine (TCM): hormonal health", ["endocrine", "reproductive"]),
-                                  ("Dr. Meera Iyer", "doctor3@demo.local", "General Ayurveda physician", [])):
+    for name, em, spec, focus in (("Dr. Asha Rao", "doctor1@faceveda.local", "Ayurveda: digestive and stress", ["digestive", "stress_sleep"]),
+                                  ("Dr. Wei Chen", "doctor2@faceveda.local", "Integrative medicine (TCM): hormonal health", ["endocrine", "reproductive"]),
+                                  ("Dr. Meera Iyer", "doctor3@faceveda.local", "General Ayurveda physician", [])):
         d = user("doctor", name, em); docs.append(d); db.execute("INSERT INTO doctors(user_id, specialization, focus) VALUES(?,?,?)", (d, spec, json.dumps(focus)))
         hours = [(wd, "10:00", "13:00") for wd in range(5)] + [(wd, "15:00", "17:00") for wd in (1, 3)] if d == docs[0] else \
                 [(wd, "09:00", "12:00") for wd in (0, 2, 4)] if d == docs[1] else [(wd, "11:00", "16:00") for wd in range(5)]
         db.executemany("INSERT INTO availability(doctor_id,weekday,start,end,slot_minutes) VALUES(?,?,?,?,20)", [(d, *h) for h in hours])
     pats = []
-    for name, em, doc, cond, zones in (("Riya Shah", "patient1@demo.local", docs[0], ["digestive"], {"forehead": 11, "left_cheek": 2, "right_cheek": 2, "nose": 1, "chin": 1}),
-                                       ("Arjun Mehta", "patient2@demo.local", docs[0], [], {"forehead": 7, "left_cheek": 1, "right_cheek": 1, "nose": 2, "chin": 0}),
-                                       ("Li Na", "patient3@demo.local", docs[1], ["endocrine"], {"forehead": 1, "left_cheek": 3, "right_cheek": 3, "nose": 0, "chin": 9})):
+    for name, em, doc, cond, zones in (("Riya Shah", "patient1@faceveda.local", docs[0], ["digestive"], {"forehead": 11, "left_cheek": 2, "right_cheek": 2, "nose": 1, "chin": 1}),
+                                       ("Arjun Mehta", "patient2@faceveda.local", docs[0], [], {"forehead": 7, "left_cheek": 1, "right_cheek": 1, "nose": 2, "chin": 0}),
+                                       ("Li Na", "patient3@faceveda.local", docs[1], ["endocrine"], {"forehead": 1, "left_cheek": 3, "right_cheek": 3, "nose": 0, "chin": 9})):
         p = user("patient", name, em); pats.append(p)
         intake = {"height_cm": 165, "weight_kg": 62, "age": 27, "sex": "", "conditions": cond, "condition_notes": "", "medications": "", "allergies": "", "family_history": "",
                   "lifestyle": {"sleep_hours": 7}, "skin_notes": "", "bmi": insights.bmi(165, 62), "saved": now}

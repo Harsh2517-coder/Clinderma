@@ -1,0 +1,30 @@
+{
+ "photos": 70,
+ "model": "rfdetr-small-5class.onnx",
+ "rows": {
+  "fixed template (before)": {
+   "tv_distance": 0.61,
+   "main_type_right": 0.3
+  },
+  "detector conf 0.1": {
+   "tv_distance": 0.428,
+   "main_type_right": 0.614,
+   "photos_with_no_detection": 0
+  },
+  "detector conf 0.15": {
+   "tv_distance": 0.407,
+   "main_type_right": 0.6,
+   "photos_with_no_detection": 0
+  },
+  "detector conf 0.2": {
+   "tv_distance": 0.459,
+   "main_type_right": 0.586,
+   "photos_with_no_detection": 2
+  },
+  "detector conf 0.3": {
+   "tv_distance": 0.552,
+   "main_type_right": 0.357,
+   "photos_with_no_detection": 26
+  }
+ }
+}

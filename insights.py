@@ -148,16 +148,29 @@ def bmi(height_cm, weight_kg):
 SCAN_EVERY_DAYS = 7
 
 
+def why_list(rows):
+    """Every saved questionnaire result (the current one of each scan plus the ones it replaced), newest first, for the progress pages.  rows: [{"created", "report"}]."""
+    out = []
+    for s in rows:
+        r = s["report"]; text = ((r.get("acne_types") or {}).get("profile") or {}).get("text")
+        for w in ([r["acne_why"]] if r.get("acne_why") else []) + r.get("acne_why_history", []):
+            out.append({"date": w.get("created") or s["created"], "scan_date": s["created"], "summary": w.get("summary"), "answers": w.get("answer_list", []), "top": ((w.get("drivers") or [{}])[0]).get("label"), "scan_text": text})
+    return sorted(out, key=lambda x: x["date"], reverse=True)
+
+
 def progress(scans, now=None):
     """scans: [{"created": iso, "report": {...}}] in any order. Weekly-scan status plus the trend over time.
     Spot counts depend on lighting, distance and camera, so changes are indicative only (the UI says so)."""
     from datetime import datetime, timedelta
     now = now or datetime.now(); rows = sorted(scans, key=lambda s: s["created"])
-    series = [{"date": s["created"], "total": s["report"].get("total_spots", 0), "zones": s["report"].get("zone_counts", {}), "share": s["report"].get("zone_share", {})} for s in rows]
+    series = [{"date": s["created"], "total": s["report"].get("total_spots", 0), "zones": s["report"].get("zone_counts", {}), "share": s["report"].get("zone_share", {}), "weather": s["report"].get("weather")} for s in rows]
     out = {"n": len(series), "series": series, "due": False, "days_since": None, "next_due": None, "status": "no_scan",
            "change_vs_first_pct": None, "change_vs_previous_pct": None, "streak_weeks": 0, "adherence": {"weeks": 8, "weeks_with_scan": 0}}
     if not series: return out
+    out["why"] = why_list(rows)
     pct = lambda a, b: None if not b else round(100 * (a - b) / b)
+    import skin_models
+    out["flare"] = skin_models.flare_watch(series)
     out["change_vs_first_pct"] = pct(series[-1]["total"], series[0]["total"]) if len(series) > 1 else None
     out["change_vs_previous_pct"] = pct(series[-1]["total"], series[-2]["total"]) if len(series) > 1 else None
     last = datetime.fromisoformat(series[-1]["date"]); days = (now - last).days

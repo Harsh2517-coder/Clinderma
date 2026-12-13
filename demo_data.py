@@ -140,9 +140,9 @@ def build_big_demo(A, insights, reminders, n_patients=36, seed=7, weeks_back=8, 
     if os.path.exists(A.DB_PATH): os.remove(A.DB_PATH)
     shutil.rmtree(A.PHOTO_DIR, ignore_errors=True); A.init_db(); db = A.connect(); now = datetime.now(); iso = lambda d: d.isoformat(timespec="seconds"); PW = "Demo-pass-2026"
     def user(role, name, email): return db.execute("INSERT INTO users(role,name,email,pw_hash,created) VALUES(?,?,?,?,?)", (role, name, email, A.hash_pw(PW), iso(now - timedelta(days=rng.randint(60, 200))))).lastrowid
-    user("admin", "Platform Admin", "admin@demo.local"); docs = []
+    user("admin", "Platform Admin", "admin@faceveda.local"); docs = []
     for i, (name, spec, focus, chart) in enumerate(DOCTORS, 1):
-        d = user("doctor", name, f"doctor{i}@demo.local"); db.execute("INSERT INTO doctors(user_id, specialization, focus) VALUES(?,?,?)", (d, spec, json.dumps(focus)))
+        d = user("doctor", name, f"doctor{i}@faceveda.local"); db.execute("INSERT INTO doctors(user_id, specialization, focus) VALUES(?,?,?)", (d, spec, json.dumps(focus)))
         for wd, wins in chart.items():
             for a, b in wins: db.execute("INSERT INTO availability(doctor_id,weekday,start,end,slot_minutes) VALUES(?,?,?,?,20)", (d, wd, a, b))
         docs.append({"id": d, "name": name, "specialization": spec, "focus": focus, "chart": chart})
@@ -155,7 +155,7 @@ def build_big_demo(A, insights, reminders, n_patients=36, seed=7, weeks_back=8, 
     trends = [TRENDS[i % len(TRENDS)] for i in range(n)]; rng.shuffle(trends)
     people = []; load = {d["id"]: 0 for d in docs}                         # one entry per patient with their assignment history; load = patients per doctor
     for i, (pdir, v) in enumerate(full, 1):
-        name = PATIENT_NAMES[i - 1] if i <= len(PATIENT_NAMES) else f"Patient {i}"; pid = user("patient", name, f"patient{i}@demo.local"); intake = _intake(rng, insights); intake["saved"] = iso(now - timedelta(days=60))
+        name = PATIENT_NAMES[i - 1] if i <= len(PATIENT_NAMES) else f"Patient {i}"; pid = user("patient", name, f"patient{i}@faceveda.local"); intake = _intake(rng, insights); intake["saved"] = iso(now - timedelta(days=60))
         db.execute("INSERT INTO patients(user_id, doctor_id, intake_json, email_reminders) VALUES(?,?,?,1)", (pid, None, json.dumps(intake)))      # row first: scans reference it
         n_scans = rng.choice([7, 8, 8, 9, 10]); last = now - timedelta(days=rng.choice([0, 1, 2, 3, 4, 5, 6, 8, 9, 12]), hours=rng.randint(0, 6)); dates = [last - timedelta(days=7 * k) for k in range(n_scans)][::-1]
         off = {k: rng.randint(0, 5) for k in ("front", "left", "right")}; scans = []; base = []

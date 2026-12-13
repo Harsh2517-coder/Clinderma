@@ -1,87 +1,63 @@
-/* Design tokens — the single source for colour, type, spacing, radius, elevation.
-   Palette is taken from the supplied UI4 designs (navy #325385, blue #4674B9,
-   orange #ED7639) and adjusted ONLY where the originals fail WCAG AA:
-     white on #ED7639 is 2.9:1  -> buttons use --orange-700 (5.2:1)
-     muted #8A8A8A on white 3.5:1 -> --ink-500 #6B6B6B (5.3:1)
-   The brand orange stays for accents and graphics, never for text-bearing fills. */
+/* Design tokens. The decisions live in DESIGN.md; this file is where they become values.
+   Palette: paper base, ink-navy text, one leaf-green action colour (from the logo). Signal colours are for state only.
+   Contrast on paper (#F6F2EA): ink 14:1, ink-2 7:1, ink-3 5:1; white on --accent 5.3:1. */
 :root {
-  /* brand */
-  --navy-900: #1f3556;
-  --navy-800: #274269;
-  --navy-700: #325385;
-  --blue-600: #2f5e9e;
-  --blue-500: #4674b9;
-  --blue-100: #d7e3f4;
-  --blue-50: #eaf0f8;
-  --orange-500: #ed7639;   /* accent / graphics only */
-  --orange-700: #b84a16;   /* text-bearing fills */
-  --orange-800: #9c3e10;
-  --orange-50: #fdf0e8;
+  /* base */
+  --paper: #f6f2ea;
+  --paper-2: #ece6d9;
+  --card: #fbf9f4;
+  --hair: rgba(20, 40, 61, 0.16);
+  --hair-strong: rgba(20, 40, 61, 0.55);
 
-  /* neutrals */
-  --ink-900: #1c1c1c;
-  --ink-700: #3a3a3a;
-  --ink-500: #6b6b6b;
-  --ink-400: #8a8a8a;      /* decorative only (icons, disabled) */
-  --line: #d9d9d9;
-  --line-soft: #ececec;
-  --bg: #fafafa;
-  --surface: #ffffff;
-  --surface-alt: #f5f6f8;
+  /* text */
+  --ink: #14283d;
+  --ink-2: #44546a;
+  --ink-3: #5b6a7e;
+  --ink-faint: #8a96a6;      /* decoration only (disabled, placeholder) */
 
-  /* status */
-  --green-700: #1f6b24;
-  --green-50: #e5f2e6;
-  --green-200: #b9dcbc;
-  --red-700: #a82e22;
-  --red-50: #fdecea;
-  --red-200: #f2bdb7;
-  --amber-800: #8a5a00;
-  --amber-50: #fff3d6;
-  --amber-200: #f0d58f;
-  --info-700: #2f5e9e;
-  --info-50: #eaf0f8;
+  /* the colours */
+  --deep: #0d3b52;           /* dominant: headings, active nav, login panel */
+  --deep-2: #164e69;
+  --accent: #1f7a5c;         /* the one action colour: primary buttons, links, focus */
+  --accent-dark: #165c45;
+  --accent-wash: #e3efe8;    /* only behind selected state */
+
+  /* signals (state only) */
+  --ok: #2b6e43;      --ok-bg: #e3efe6;    --ok-line: #b5d3bf;
+  --warn: #8a5a00;    --warn-bg: #f7ead0;  --warn-line: #e5cf9c;
+  --bad: #a3281d;     --bad-bg: #f6dfda;   --bad-line: #e5b5ac;
+  --info: #0d3b52;    --info-bg: #e4ecef;  --info-line: #bccdd5;
+  --terra: #b5471b;
 
   /* type */
-  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
+  --font-display: "Newsreader", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --font: "Public Sans", "Trebuchet MS", Verdana, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --text-xs: 0.75rem;
-  --text-sm: 0.8125rem;
-  --text-md: 0.9375rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
-  --leading: 1.5;
+  --t-xs: 0.75rem;
+  --t-sm: 0.875rem;
+  --t-md: 1rem;
+  --t-lg: 1.1875rem;
+  --t-xl: 1.5rem;
+  --t-2xl: 2rem;
+  --t-hero: clamp(2.25rem, 4.6vw, 3.5rem);
+  --leading: 1.6;
+  --measure: 70ch;
 
   /* space (4px grid) */
-  --s-1: 0.25rem;
-  --s-2: 0.5rem;
-  --s-3: 0.75rem;
-  --s-4: 1rem;
-  --s-5: 1.5rem;
-  --s-6: 2rem;
-  --s-7: 3rem;
+  --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2.25rem; --s-7: 3.5rem; --s-8: 5rem;
 
-  /* shape + elevation */
-  --r-sm: 6px;
-  --r-md: 10px;
-  --r-lg: 14px;
-  --r-pill: 999px;
-  --shadow-sm: 0 1px 2px rgba(20, 30, 50, 0.06);
-  --shadow-md: 0 4px 14px rgba(20, 30, 50, 0.1);
-  --shadow-lg: 0 12px 40px rgba(20, 30, 50, 0.22);
+  /* radius system: tags, controls and cards, floating things. Nothing else. */
+  --r-tag: 2px;
+  --r: 4px;
+  --r-float: 8px;
+
+  /* the single shadow, only for things that float */
+  --float: 0 10px 30px rgba(20, 40, 61, 0.18);
 
   /* layout */
   --topbar-h: 64px;
-  --sidebar-w: 248px;
-  --sidebar-w-collapsed: 68px;
-  --content-max: 1240px;
-  --focus: 0 0 0 3px rgba(70, 116, 185, 0.45);
+  --content-max: 1120px;
+  --focus: 0 0 0 3px rgba(31, 122, 92, 0.35);
 
-  /* z-index ladder */
-  --z-topbar: 30;
-  --z-sidebar: 40;
-  --z-overlay: 50;
-  --z-modal: 60;
-  --z-toast: 80;
+  --z-top: 30; --z-overlay: 50; --z-modal: 60; --z-toast: 80;
 }

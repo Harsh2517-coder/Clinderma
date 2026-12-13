@@ -22,7 +22,8 @@ def _sigmoid(x): return 1.0 / (1.0 + np.exp(-x))
 
 def parse_rfdetr(dets, labels, W, H, conf, classes=None, class_offset=0):
     """RF-DETR ONNX outputs: dets (1, Q, 4) as normalised cx,cy,w,h and labels (1, Q, C) logits. Returns detections in pixel coordinates of a W x H image."""
-    d, l = np.asarray(dets)[0], np.asarray(labels)[0]; p = _sigmoid(l); score = p.max(axis=1); cls = p.argmax(axis=1) - class_offset; out = []
+    d, l = np.asarray(dets)[0], np.asarray(labels)[0]; p = _sigmoid(l[:, :len(classes) + class_offset] if classes else l)      # extra logit channels (the export keeps one unused) are ignored
+    score = p.max(axis=1); cls = p.argmax(axis=1) - class_offset; out = []
     for (cx, cy, w, h), s, c in zip(d, score, cls):
         if s < conf or c < 0: continue
         name = classes[c] if classes and c < len(classes) else str(int(c))

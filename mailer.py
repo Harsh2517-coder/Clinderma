@@ -71,5 +71,18 @@ def appointment_rescheduled(patient, doctor, old, new, by, reason=""):
             f"\nYou can view or change it here: {app_url()}\n\nFaceVeda")
 
 
+def appointment_booked_for_doctor(doctor, patient, when, reason=""):
+    return (f"New visit: {patient}, {when}", f"Hello {doctor},\n\n{patient} booked a visit with you for {when}." + (f"\nTheir reason: {reason}" if reason else "") + f"\n\nTheir scan, answers and health form are in their record: {app_url()}\n\nFaceVeda")
+
+
 def appointment_rescheduled_for_doctor(doctor, patient, old, new):
     return (f"{patient} moved an appointment to {new}", f"Hello {doctor},\n\n{patient} moved their appointment.\nWas: {old}\nNow: {new}\n\nSee your schedule: {app_url()}\n\nFaceVeda")
+
+
+def appointment_cancelled(patient, doctor, when, by):
+    who = {"doctor": "your doctor", "admin": "the clinic"}.get(by, "you")
+    return (f"Appointment cancelled: {when}", f"Hello {patient},\n\nYour appointment with {doctor} on {when} was cancelled by {who}.\nYou can book another time here: {app_url()}\n\nFaceVeda")
+
+
+def appointment_cancelled_for_doctor(doctor, patient, when):
+    return (f"{patient} cancelled the visit on {when}", f"Hello {doctor},\n\n{patient} cancelled their appointment on {when}. The time is free again.\n\nSee your schedule: {app_url()}\n\nFaceVeda")

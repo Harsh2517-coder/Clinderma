@@ -89,3 +89,24 @@ The FaceVeda logo is `static/logo.png`; `python3 make_logo_assets.py` rebuilds t
 | `pigmentation` | Pigmentation detection and segmentation: Mask R-CNN (ResNet-50 + FPN) with a Streamlit app. Trained weights `best_model.pth` (Git LFS). |
 | `tanaya_prototype` | The full prototype: FastAPI backend + React front end. MediaPipe five zones, RF-DETR acne detection (hosted on Roboflow), GAGS severity score. |
 | **face-wellness-platform** (this branch) | FaceVeda (three-role face-wellness platform) + `training/` (local RF-DETR retrain, class-wise scoring) + `face_fusion/` (3D face map from three views). |
+
+## Skin analysis and explainable AI
+- `skin_models.py`: Hayashi-style severity grade; season, climate, sex, age and skin-tone watch-points (knowledge-based additive scores, each factor graded by evidence; seasonal studies disagree, so the direction depends on climate); and a trend alert (EWMA residuals + one-sided CUSUM) that flags a flare early and names the zones driving it.
+- `xai.py`: explanation of the simulated outlook, changed from plain SHAP in four ways: exact Shapley values over six patient-readable groups, the face-scan share reduced by the scan's measured reliability for that patient, an evidence split (established risk factors vs the unvalidated face-zone link), and a counterfactual on things the patient can change.
+- `python3 eval_xai.py` measures all of it (`results/xai_eval.json`). Weights in `skin_models.py` are written from guidance, not learned, because no labelled data exists for season, climate or sex. The explanation explains the simulated model, not the patient's body.
+- Intake has two new optional fields: climate and skin tone. Demo patients got placeholder values.
+- `causes.py`: "Why might you have these spots?": a ranked list of contributing factors (hormones and PCOS, menstrual cycle, age, medicines, products and friction, stress and sleep, family tendency, climate and season, traditional body-system link). Additive scores from published evidence, not a trained model; a photo cannot prove a cause. `cycle_signal` tests, on the patient's own weekly scans, whether spots rise before the period. `python3 eval_causes.py` measures ranking stability and the power of the cycle test.
+
+## Acne types, the questionnaire and the reasons
+
+Flow: scan, then the acne **types** (comedone, papule, pustule, nodule, cyst), then 8 questions chosen for that mix, then a ranked list of likely contributing factors with the evidence for each.
+
+- `acne_types.py`: the types and the **hard-coded** classification. No type classifier exists yet, so a person in `acne_registry.json` (85 hand-annotated people, pseudonyms only, left/front/right counts; built by `build_registry.py` from the team's Clinderma labels) uses their own table, scaled to the scan's spot count; anyone else gets the detected spot count split by a fixed mix chosen from their sex (a placeholder). ACNE04 has a single class, so it cannot give types. Demo accounts are linked to registry people by `link_registry.py`.
+- `questionnaire.py`: the question bank (29 questions with reasons and sources), the selection for any of the 31 combinations of types, and the scoring. `docs/QUESTIONNAIRE_ALL_COMBINATIONS.md` lists every combination (regenerate with `python3 make_catalogue.py`).
+- Pages: patients use **Why my acne?**; doctors and admins have the **Acne registry** page to try the questions on any registry person.
+- `eval_why.py` writes `results/why_eval.json`: coverage, hand-written textbook cases, behaviour on the registry with random answers, and stability to the weights. There is no label for the true reason, so accuracy cannot be measured.
+- The weights are set by hand from published studies (listed in `questionnaire.REFS`; verify before citing). The output is not a diagnosis.
+
+## Design
+
+The look and the user flow are decided in [DESIGN.md](DESIGN.md) (palette, type, layout rules, copy rules, what to avoid). Change a decision there first, then in `static/css/tokens.css`.

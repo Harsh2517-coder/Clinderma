@@ -323,25 +323,39 @@ def test_scan_photos_visible_only_to_the_patient_and_every_doctor_they_have_had(
     a = ad.get(f"/api/admin/patients/{pid}").json(); assert "scans" not in a and "progress" not in a and a["scan_summary"]["count"] >= 1 and a["scan_summary"]["private"] is True
 
 
-def test_admin_view_as_is_read_only_hides_photos_and_is_reversible(world, monkeypatch):
-    p = new_patient("Vas", "vas@t.io"); pick(p, world["d1"]); sid = _scan_with_photos(p, monkeypatch); pid = p.get("/api/me").json()["id"]
-    ad = login("admin@t.io"); users = ad.get("/api/admin/users?role=doctor").json(); assert {u["id"] for u in users} >= {world["d1"], world["d2"]} and ad.get("/api/admin/users?role=patient").json()
-    assert login("d1@t.io").get("/api/admin/users").status_code == 403 and ad.get("/api/admin/users?role=admin").status_code == 422
-    assert ad.post("/api/admin/view-as", json={"user_id": 999999}).status_code == 404
-    assert ad.post("/api/admin/view-as", json={"user_id": world["d1"]}).status_code == 200
-    me = ad.get("/api/me").json(); assert me["role"] == "doctor" and me["viewing_as"]["admin_name"] == "Admin"
-    assert ad.get("/api/doctor/summary").status_code == 200                                      # the doctor's screens load
-    assert ad.get("/api/admin/users?role=patient").status_code == 200                            # the preview can list people to jump to another preview
-    assert ad.get("/api/admin/stats").status_code == 403                                         # but no other admin data
-    assert ad.get(f"/api/scans/{sid}/photo/front/original").status_code == 403                     # but photos stay hidden
-    assert ad.post("/api/doctor/appointments/1/note", json={"summary": "x"}).status_code == 403    # nothing can be changed
-    assert ad.put("/api/me/password", json={"current": PW, "new": "another-pass-9"}).status_code == 403
-    assert ad.post("/api/admin/view-as", json={"user_id": world["d2"]}).status_code == 403
-    assert ad.post("/api/view-as/exit").status_code == 200 and ad.get("/api/me").json()["role"] == "admin" and ad.get("/api/me").json()["viewing_as"] is None
-    assert ad.post("/api/view-as/exit").status_code == 409                                       # not viewing as anyone any more
-    assert ad.post("/api/admin/view-as", json={"user_id": pid}).status_code == 200 and ad.get("/api/patient/scans").status_code == 200 and ad.get("/api/me").json()["role"] == "patient"
-    assert ad.get(f"/api/scans/{sid}/photo/front/original").status_code == 403                     # viewing as the patient does not reveal their photos either
-    ad.post("/api/view-as/exit"); assert p.post("/api/admin/view-as", json={"user_id": world["d1"]}).status_code == 403
+def test_admin_has_no_access_to_other_accounts(world, monkeypatch):
+    p = new_patient("Vas", "vas@t.io"); pick(p, world["d1"]); sid = _scan_with_photos(p, monkeypatch)
+    ad = login("admin@t.io")
+    assert ad.get("/api/admin/users").status_code == 404                                           # the view-as feature no longer exists
+    assert ad.post("/api/admin/view-as", json={"user_id": world["d1"]}).status_code == 404
+    assert ad.post("/api/view-as/exit").status_code == 404
+    assert ad.get("/api/doctor/summary").status_code == 403                                        # admin cannot act as a doctor
+    assert ad.get("/api/patient/scans").status_code == 403                                         # or as a patient
+    assert ad.get(f"/api/scans/{sid}/photo/front/original").status_code == 403                     # photos stay hidden from admin
+
+
+def test_sign_up_and_health_form_reject_bad_input(world):
+    c = client()
+    for body in ({"name": "", "email": "a@b.io"}, {"name": "   ", "email": "a@b.io"}, {"name": "A", "email": "not-an-email"}, {"name": "A", "email": "a@b"}, {"name": "A" * 101, "email": "a@b.io"}):
+        assert c.post("/api/register", json={**body, "password": PW}).status_code == 422, body                # blank name, bad email, over-long name
+    assert login("admin@t.io").post("/api/admin/doctors", json={"name": "", "email": "dd@t.io", "password": PW}).status_code == 422
+    p = new_patient("Rng", "rng@t.io")
+    for body in ({"height_cm": -5}, {"height_cm": 9999}, {"weight_kg": 0}, {"age": 400}, {"age": 0}, {"cycle_days": 5}):
+        assert p.put("/api/patient/intake", json=body).status_code == 422, body                               # same limits as the form's min/max
+    assert p.put("/api/patient/intake", json={"height_cm": 172, "weight_kg": 68, "age": 21}).status_code == 200
+    ok = "data:image/jpeg;base64," + "x" * 7                                                                     # not valid base64 (bad padding): a clean 422, never a 500
+    assert p.post("/api/patient/scan", json={"front": ok, "left": ok, "right": ok}).status_code == 422
+
+
+def test_cancelling_emails_the_other_side_only(world):
+    p = new_patient("Cn1", "cn1@t.io"); aid, _ = _booked(p, world["d1"], world)
+    assert p.delete(f"/api/appointments/{aid}").status_code == 200
+    kinds = lambda: {(x["to_addr"], x["kind"]) for x in login("admin@t.io").get("/api/admin/emails").json()["rows"]}
+    assert ("d1@t.io", "appt_cancel_doctor") in kinds() and ("cn1@t.io", "appt_cancel") not in kinds()                       # the patient cancelled: the doctor hears, the patient does not
+    q = new_patient("Cn2", "cn2@t.io"); aid2, _ = _booked(q, world["d1"], world)
+    assert login("d1@t.io").delete(f"/api/appointments/{aid2}").status_code == 200
+    assert ("cn2@t.io", "appt_cancel") in kinds()                                                                              # the doctor cancelled: the patient hears
+    assert p.delete(f"/api/appointments/{aid}").status_code == 409                                                             # already cancelled: refused, no second email
 
 
 def test_change_password():
@@ -504,4 +518,132 @@ def test_3d_face_map_follows_the_photo_privacy_rules(world, monkeypatch):
     assert d1.get(url).status_code == 200 and d2.get(url).status_code == 404 and ad.get(url).status_code == 403 and ad.get(aurl).status_code == 403
     assert client().get(url).status_code == 401 and new_patient("O3", "o3@t.io").get(url).status_code == 404 and p.get(f"/api/scans/{sid + 999}/face3d").status_code == 404
     assert p.get("/api/patient/scans").json()[0]["face3d"] is True and d1.get(f"/api/doctor/patients/{pid}").json()["scans"][0]["face3d"] is True
-    ad.post("/api/admin/view-as", json={"user_id": pid}); assert ad.get(url).status_code == 403                                      # an admin previewing as the patient still cannot
+
+
+# ---------------------------------------------------------------- analysis models and explanations
+def test_skin_models_and_xai():
+    import numpy as np, risk_sim, skin_models as SM, xai
+    # severity: Hayashi cut-offs on the corrected half-face estimate
+    assert SM.severity_tier({"total_spots": 6, "views": ["front"]})["tier"] == "mild" and SM.severity_tier({"total_spots": 120, "views": ["front"]})["tier"] in ("moderate", "severe")
+    # context score is exactly the sum of its listed factors; direction of season depends on climate
+    rep = insights.analyse_zones({"forehead": 2, "left_cheek": 2, "right_cheek": 2, "nose": 1, "chin": 8}); rep["views"] = ["front"]
+    intake = {"sex": "Female", "age": 26, "skin_tone": "deep", "climate": "hot_humid", "conditions": ["endocrine"]}
+    c = SM.context_analysis(intake, rep, datetime(2026, 7, 10)); by = {x["key"]: x for x in c["concerns"]}
+    assert all(abs(x["score"] - sum(f["weight"] for f in x["factors"])) < 1e-9 for x in c["concerns"]) and c["season"] == "monsoon"
+    assert by["seasonal_flare"]["score"] > 0 and by["dark_marks"]["level"] == "watch" and by["hormonal"]["level"] == "watch"
+    assert SM.context_analysis({**intake, "climate": "temperate"}, rep, datetime(2026, 7, 10))["concerns"][2]["score"] == 0          # studies disagree: no effect without a climate link
+    assert SM.context_analysis({"sex": "Male", "age": 26}, rep, datetime(2026, 7, 10))["concerns"][1]["score"] < by["hormonal"]["score"]
+    # flare watch: a sustained rise is flagged, a flat series is not
+    flat = [{"total": t, "zones": {}} for t in (10, 11, 9, 10, 10, 11, 9, 10)]; rise = flat[:5] + [{"total": t, "zones": {"chin": t}} for t in (15, 19, 24)]
+    assert SM.flare_watch(flat)["state"] == "stable" and SM.flare_watch(rise)["state"] in ("early_warning", "flare") and SM.flare_watch(flat[:3])["state"] == "too_few_scans"
+    # exact Shapley: the group values add up to the prediction, and a model that ignores a group gives that group 0
+    f = lambda X: 0.3 * X[:, 0] + 0.2 * X[:, 1] * X[:, 2]; bg = np.random.default_rng(1).normal(size=(40, 3)); x = np.array([1.0, 2.0, 3.0])
+    phi, base, fx = xai.shapley(f, x, bg, {"a": [0], "b": [1, 2], "c": []}); assert abs(sum(phi.values()) - (fx - base)) < 1e-9 and abs(phi["c"]) < 1e-12
+    # the full explanation of a real scan report: complete, labelled, counterfactual leaves modifiable factors only
+    d, area = risk_sim.patient_arrays(intake, rep["zone_counts"]); rep["simulated_outlook"] = risk_sim.simulated_outlook(intake, rep["zone_counts"])
+    if rep["simulated_outlook"]:
+        e = xai.explain_patient(intake, rep, {z: 0.3 for z in insights.ZONES}); assert e and e["systems"] and all(s["completeness_error"] < 1e-9 for s in e["systems"])
+        assert all(0 <= s["established_share_pct"] <= 100 and {p["group"] for p in s["pushes"]} == set(xai.GROUPS) for s in e["systems"])
+
+
+def test_causes():
+    import causes
+    rep = insights.analyse_zones({"forehead": 2, "left_cheek": 2, "right_cheek": 1, "nose": 1, "chin": 9}); when = datetime(2026, 7, 10)
+    base = {"sex": "Female", "age": 28, "period_regularity": "irregular", "premenstrual_flare": "yes", "skin_notes": "coconut hair oil, helmet", "medications": "prednisolone", "climate": "hot_humid", "lifestyle": {"stress": "High", "sleep_hours": 5}}
+    c = causes.analyse(base, rep, when); by = {d["key"]: d for d in c["drivers"]}
+    assert all(abs(d["score"] - sum(f["weight"] for f in d["factors"])) < 1e-9 for d in c["drivers"]) and c["drivers"][0]["score"] >= c["drivers"][-1]["score"]
+    assert by["hormonal"]["level"] == "likely" and by["medicine"]["level"] == "likely" and by["premenstrual"]["level"] == "likely" and by["climate"]["score"] > 0 and "photo cannot" in c["caveat"].lower()
+    even = insights.analyse_zones({"forehead": 3, "left_cheek": 3, "right_cheek": 3, "nose": 3, "chin": 3}); m = causes.analyse({"sex": "Male", "age": 40}, even, when); assert m["drivers"][0]["level"] == "none" and "not enough" in m["headline"]            # nothing known -> no invented reason
+    assert not [d for d in m["drivers"] if d["key"] == "premenstrual" and d["factors"]] and causes.analyse({**base, "sex": "Male"}, rep, when)["drivers"] is not None
+    # cycle test: a real premenstrual rise is found, flat counts are not, too few scans is reported as such
+    lp = datetime(2026, 12, 1); it = {"sex": "Female", "period_regularity": "regular", "last_period": lp.strftime("%Y-%m-%d"), "cycle_days": 28}; ser = []
+    for k in range(30):
+        d = datetime(2026, 12, 1) - timedelta(weeks=30 - k); cd = (d - lp).days % 28; ser.append({"date": d.isoformat(), "total": 20 if cd >= 21 else 10})
+    assert causes.cycle_signal(ser, it)["state"] == "premenstrual_pattern" and causes.cycle_signal([{**s, "total": 10} for s in ser], it)["state"] == "no_clear_pattern"
+    assert causes.cycle_signal(ser[:4], it)["state"] == "not_enough_scans" and causes.cycle_signal(ser, {**it, "period_regularity": "irregular"}) is None
+
+
+def test_weather(monkeypatch):
+    import numpy as np, skin_models as SM, weather as W, causes
+    # window: averages the days it gets, refuses when too few, and never raises offline
+    days = {f"2026-10-{d:02d}": {"t_mean": 30.0, "t_max": 35.0, "rh_mean": 80} for d in range(1, 10)}; monkeypatch.setattr(W, "daily", lambda *a, **k: days)
+    w = W.window({"name": "X", "lat": 1.0, "lon": 2.0}, datetime(2026, 10, 9)); assert w["t_mean"] == 30.0 and w["rh_mean"] == 80 and W.label(w) == "hot, humid" and W.window(None) is None
+    monkeypatch.setattr(W, "daily", lambda *a, **k: {}); assert W.window({"name": "X", "lat": 1.0, "lon": 2.0}) is None
+    monkeypatch.setattr(W.requests, "get", lambda *a, **k: (_ for _ in ()).throw(OSError("offline"))); assert W.geocode("Pune") is None
+    # real weather replaces the dropdown/season guess; hot+humid raises the seasonal-flare and climate scores
+    rep = insights.analyse_zones({"forehead": 3, "left_cheek": 3, "right_cheek": 3, "nose": 3, "chin": 3}); rep["views"] = ["front"]; rep["weather"] = {"place": "X", "t_mean": 31.0, "rh_mean": 80, "t_max": 36.0, "days": 7}
+    c = SM.context_analysis({"climate": "cold"}, rep, datetime(2026, 1, 10)); assert {x["key"]: x for x in c["concerns"]}["seasonal_flare"]["score"] == 0.8
+    assert {d["key"]: d for d in causes.analyse({"climate": "cold"}, rep, datetime(2026, 1, 10))["drivers"]}["climate"]["score"] == 0.8
+    # the test controls for time: a shared drift in counts and weather is NOT reported, a real effect is
+    rng = np.random.default_rng(0); days_ = [datetime(2026, 8, 15) + timedelta(weeks=k) for k in range(20)]; rh = [85 - k * 1.2 + rng.normal(0, 7) for k in range(20)]
+    mk = lambda tot: [{"date": d.isoformat(), "total": int(t), "weather": {"rh_mean": r, "t_mean": 28.0 + rng.normal(0, 1)}} for d, t, r in zip(days_, tot, rh)]
+    assert SM.weather_signal(mk(np.linspace(30, 8, 20)))["state"] == "no_clear_pattern"                     # pure shared drift
+    assert SM.weather_signal(mk([5 + 0.5 * (r - 60) + rng.normal(0, 1) for r in rh]))["state"] == "humidity_pattern"
+    assert SM.weather_signal(mk([10] * 5)) ["state"] == "not_enough_scans"
+
+
+def test_acne_types_and_questionnaire():
+    import acne_types as AT, questionnaire as Q
+    # types: dominant rule, hard-coded split and scaling keep the totals
+    p = AT.profile({"comedone": 1, "papule": 12, "pustule": 6, "nodule": 1, "cyst": 0}); assert p["set"] == ["papule", "pustule"] and p["dominant"][0] == "papule" and AT.profile({t: 0 for t in AT.TYPES}) is None
+    assert AT.profile({"comedone": 0, "papule": 1, "pustule": 0, "nodule": 0, "cyst": 0})["set"] == ["papule"]                    # tiny counts: the single largest type
+    for sex in ("Female", "Male", ""): assert sum(AT.split(17, AT.TEMPLATE[sex]).values()) == 17 and abs(sum(AT.TEMPLATE[sex].values()) - 1) < 0.01
+    v = {"front": {"comedone": 0, "papule": 6, "pustule": 3, "nodule": 0, "cyst": 0}, "left": {"comedone": 1, "papule": 2, "pustule": 1, "nodule": 0, "cyst": 0}, "right": {t: 0 for t in AT.TYPES}}
+    assert sum(sum(x.values()) for x in AT.scale(v, 7).values()) == 7 and AT.scale(v, 0) == {}
+    # every one of the 31 sets x both sexes: 8 main questions, no repeats, follow-ups point at a question that is asked, every option scores only known drivers
+    assert len(Q.ALL_SETS) == 31
+    for s in Q.ALL_SETS:
+        for sex in ("Female", "Male"):
+            qs = Q.build(s, sex); ids = [q["id"] for q in qs]; assert Q.main_count(qs) == 8 and len(set(ids)) == len(ids)
+            assert all(q["ask_if"]["q"] in ids for q in qs if q["followup"]) and ("cycle" in ids) == (sex == "Female")
+    assert [q["id"] for q in Q.build(["papule"], "")][:2] == ["sex", "cycle"] and Q.build(["papule"], "")[1]["ask_if"] == {"q": "sex", "any": ["Female"]}
+    assert all(set(o["e"]) <= set(Q.DRIVERS) for q in Q.BANK for o in q["opts"])
+    # reasoning: the textbook cases come out on top, and every result shows where each point came from
+    r = Q.explain({"papule": 9, "pustule": 2, "comedone": 1}, "Female", {"cycle": "before", "out": "no"}); assert "cycle" in [d["key"] for d in r["drivers"][:2]] and all(d["because"] for d in r["drivers"])
+    assert Q.explain({"comedone": 10, "papule": 2}, "Male", {"products": ["oil", "makeup"]})["drivers"][0]["key"] == "products"
+    r = Q.explain({"nodule": 5, "cyst": 3}, "Male", {"meds": ["anabolic"], "pain": "yes", "redflag": "yes"}); assert r["drivers"][0]["key"] == "medicine" and {n["kind"] for n in r["notes"]} >= {"urgent", "doctor"}
+    r = Q.explain({"papule": 5, "pustule": 2}, "Female", {"cycle": "late", "preg": "unsure", "hair": "yes"}); assert {n["kind"] for n in r["notes"]} == {"doctor"} and sum("PCOS" in n["text"] or "pregnan" in n["text"] for n in r["notes"]) == 2
+    assert Q.explain({t: 0 for t in AT.TYPES}, "Male", {}) is None and "not enough" not in Q.explain({"papule": 4}, "Male", {})["caveat"]
+    # real weather counts fully only if the person was outdoors; mostly indoors it counts at 40%
+    rep = {"weather": {"t_mean": 33.0, "t_max": 37.0, "rh_mean": 82, "place": "X", "days": 7}}; c = {"pustule": 6, "comedone": 3}
+    heat = lambda a: next((d["score"] for d in Q.explain(c, "Male", a, rep)["drivers"] if d["key"] == "heat"), 0)
+    assert heat({"out": "yes"}) > 0 and heat({"out": "yes"}) > heat({"out": "no"})          # below 0.9 a driver is hidden, so "no" may be 0
+    # hostile input never reaches the scoring
+    import app as A2
+    assert A2._clean_answers({"nope": "x", "sleep": "bogus", "meds": ["steroid", "evil"], "out": "yes", "sex": "Female"}) == {"meds": ["steroid"], "out": "yes", "sex": "Female"}
+
+
+def test_acne_api(world):
+    p = new_patient("Acne Pat", "acnepat@t.io"); assert p.get("/api/patient/acne").json() == {"types": None} and p.post("/api/patient/acne/why", json={"answers": {}}).status_code == 409
+    p.put("/api/patient/intake", json={"age": 24, "sex": "Female", "height_cm": 165, "weight_kg": 58})
+    assert p.post("/api/patient/scan-result", json={"zone_counts": {"forehead": 3, "left_cheek": 2, "right_cheek": 2, "nose": 1, "chin": 8}}).status_code == 200
+    d = p.get("/api/patient/acne").json(); assert d["types"]["profile"]["total"] == 16 and d["types"]["source"]["kind"] == "template" and len([q for q in d["questions"] if not q["followup"]]) == 8 and d["result"] is None
+    r = p.post("/api/patient/acne/why", json={"answers": {"cycle": "before", "sleep": "lt5", "bogus": "x"}}); assert r.status_code == 200 and "bogus" not in r.json()["answers"] and r.json()["drivers"]
+    assert p.get("/api/patient/acne").json()["result"]["answers"]["cycle"] == "before" and p.get("/api/patient/scans").json()[0]["report"]["acne_why"]["headline"]
+    w = r.json(); assert w["summary"].startswith("Top contributor:") and {"q": "Where are you in your menstrual cycle right now?", "a": "My period is due within the next 7 days", "l": ["My period is due within the next 7 days"]} in w["answer_list"]
+    pr = p.get("/api/patient/progress").json()["why"][0]; assert pr["summary"] == w["summary"] and pr["answers"] == w["answer_list"]      # shown straight away on the progress page
+    assert p.post("/api/patient/acne/why", json={"answers": {"cycle": "now"}}).status_code == 200 and len(p.get("/api/patient/progress").json()["why"]) == 2 and len(p.get("/api/patient/acne").json()["history"]) == 2     # answering again keeps the first set
+    assert p.get("/api/acne/registry").status_code == 403 and client().get("/api/acne/registry").status_code == 401
+    d1 = login("d1@t.io"); reg = d1.get("/api/acne/registry"); assert reg.status_code == 200
+    if reg.json()["patients"]:
+        rid = reg.json()["patients"][0]["id"]; qq = d1.get(f"/api/acne/registry/{rid}/questionnaire?sex=Male"); assert qq.status_code == 200 and len([q for q in qq.json()["questions"] if not q["followup"]]) == 8
+        assert d1.post(f"/api/acne/registry/{rid}/explain", json={"sex": "Male", "answers": {"sleep": "lt5"}}).status_code == 200 and d1.get("/api/acne/registry/P999/questionnaire").status_code == 404
+
+
+def test_new_scan_types_use_detector_mix_and_registry_people_stay_hard_coded():
+    import acne_types
+    rep = {"total_spots": 10, "view_totals": {"front": 10}, "type_counts": {"front": {"comedone": 1, "nodule": 0, "papule": 3, "pustule": 0, "cyst": 0}}}
+    at = acne_types.for_scan("Female", rep)
+    assert at["source"]["kind"] == "model" and sum(at["views"]["front"].values()) == 10 and at["views"]["front"]["papule"] == 7     # 25% / 75% of 10 = 2.5 / 7.5: the tie goes to the earlier type, so 3 and 7
+    assert acne_types.for_scan("Female", {**rep, "type_counts": {}})["source"]["kind"] == "template"                                 # detector found nothing: fallback
+    reg = acne_types.registry()["patients"][0]
+    assert acne_types.for_scan("Female", rep, reg["id"])["source"]["kind"] == "registry"                                             # hard-coded people are untouched
+
+
+def test_login_is_limited_after_repeated_wrong_passwords_and_https_cookie_is_secure(world):
+    new_patient("Lock Me", "lock@t.io")
+    for _ in range(8): assert client().post("/api/login", json={"email": "lock@t.io", "password": "wrong"}).status_code == 401
+    assert client().post("/api/login", json={"email": "lock@t.io", "password": PW}).status_code == 429
+    r = TestClient(A.app, base_url="https://testserver").post("/api/login", json={"email": "admin@t.io", "password": PW})
+    assert r.status_code == 200 and "secure" in r.headers["set-cookie"].lower()
+    assert "secure" not in client().post("/api/login", json={"email": "admin@t.io", "password": PW}).headers["set-cookie"].lower()

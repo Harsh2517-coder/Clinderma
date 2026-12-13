@@ -1,6 +1,6 @@
 """Three-level wellness platform API: admin -> doctors -> patients.  Run: python3 app.py  (http://127.0.0.1:7890)
 SQLite + signed-cookie sessions + scrypt password hashes.  Prototype: local data only, not for real patient records without a security review."""
-import base64, hashlib, hmac, json, os, secrets, sqlite3, time
+import base64, hashlib, hmac, json, os, re, secrets, sqlite3, time
 from datetime import datetime, timedelta
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, Response
@@ -8,14 +8,13 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-import insights, mailer, reminders, risk_sim
+import acne_types, causes, insights, mailer, questionnaire, reminders, report_pdf, risk_sim, skin_models, type_model, weather, xai
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 mailer.load_env(os.path.join(HERE, ".env"))       # SMTP settings for real email; without them emails are only logged (dry run)
 DEV = os.environ.get("WELLNESS_DEV") == "1"       # enables the test-only endpoint that accepts raw zone counts
 DB_PATH = os.environ.get("WELLNESS_DB", os.path.join(HERE, "data", "platform.db"))
 SESSION_SECONDS = 8 * 3600
-VIEW_AS_SECONDS = 2 * 3600          # an admin "view as" session is shorter and read-only
 PHOTO_DIR = os.path.join(os.path.dirname(DB_PATH), "scan_photos")
 FACE3D_DIR = os.path.join(os.path.dirname(DB_PATH), "scan_3d")           # per scan: <id>.json (mesh + unique spots + summary) and <id>.jpg (stitched face texture): face images, same privacy as the photos
 BOOKING_WINDOW_DAYS = 60
@@ -86,25 +85,25 @@ def check_pw(pw, stored):
     except Exception: return False
 
 
-def make_token(uid, via=None):
-    life = VIEW_AS_SECONDS if via else SESSION_SECONDS; body = f"{uid}.{int(time.time()) + life}" + (f".{via}" if via else "")
+def make_token(uid):
+    body = f"{uid}.{int(time.time()) + SESSION_SECONDS}"
     return base64.urlsafe_b64encode(body.encode()).decode() + "." + hmac.new(_secret(), body.encode(), "sha256").hexdigest()
 
 
 def read_token(tok):
-    """Returns (user_id, via_admin_id or None), or (None, None) if the token is invalid or expired."""
+    """Returns the user_id, or None if the token is invalid or expired."""
     try:
         b64, sig = tok.split("."); body = base64.urlsafe_b64decode(b64).decode()
-        if not hmac.compare_digest(hmac.new(_secret(), body.encode(), "sha256").hexdigest(), sig): return None, None
-        parts = body.split("."); return (int(parts[0]), int(parts[2]) if len(parts) > 2 else None) if int(parts[1]) > time.time() else (None, None)
-    except Exception: return None, None
+        if not hmac.compare_digest(hmac.new(_secret(), body.encode(), "sha256").hexdigest(), sig): return None
+        uid, exp = body.split("."); return int(uid) if int(exp) > time.time() else None
+    except Exception: return None
 
 
 def current_user(request: Request, db=Depends(get_db)):
-    uid, via = read_token(request.cookies.get("session", ""))
+    uid = read_token(request.cookies.get("session", ""))
     u = db.execute("SELECT id, role, name, email FROM users WHERE id=?", (uid,)).fetchone() if uid else None
     if not u: raise HTTPException(401, "Please log in")
-    return {**dict(u), "via": via}
+    return dict(u)
 
 
 def need(role):
@@ -138,22 +137,15 @@ async def revalidate_static(request: Request, call_next):
     return resp
 
 
-@app.middleware("http")
-async def read_only_when_viewing_as(request: Request, call_next):
-    """While an admin is viewing as another user nothing can be changed: every non-GET call is refused except leaving that view or signing out."""
-    tok = request.cookies.get("session")
-    if tok and request.method not in ("GET", "HEAD", "OPTIONS") and request.url.path not in ("/api/view-as/exit", "/api/logout"):
-        if read_token(tok)[1]: return JSONResponse({"detail": "Read-only: you are viewing as another user. Return to your admin view to make changes."}, status_code=403)
-    return await call_next(request)
-
-
 class Login(BaseModel): email: str; password: str
 class Register(BaseModel): name: str; email: str; password: str
 class Choose(BaseModel): doctor_id: int
 class Intake(BaseModel):
     height_cm: float | None = None; weight_kg: float | None = None; age: int | None = None; sex: str = ""
     conditions: list[str] = []; condition_notes: str = ""; medications: str = ""; allergies: str = ""; family_history: str = ""
-    lifestyle: dict = {}; skin_notes: str = ""
+    lifestyle: dict = {}; skin_notes: str = ""; climate: str = ""; skin_tone: str = ""
+    period_regularity: str = ""; last_period: str = ""; cycle_days: int | None = None; premenstrual_flare: str = ""
+    city: str = ""; use_weather: bool = False; geo: dict | None = None
 class Scan(BaseModel): zone_counts: dict[str, int]
 class Book(BaseModel): start: str; reason: str = ""
 class Note(BaseModel): summary: str
@@ -161,11 +153,29 @@ class Hours(BaseModel): weekday: int; start: str; end: str; slot_minutes: int = 
 class NewDoctor(BaseModel): name: str; email: str; password: str; specialization: str = ""; focus: list[str] = []
 
 
+# Login attempt limit: after 8 wrong passwords for one email or 30 from one address within 10 minutes, wait.  ponytail: in memory, resets on restart.
+_FAILS, _LIMITS, _WINDOW = {}, {"e": 8, "i": 30}, 600
+
+
+def _too_many(key):
+    now = time.time(); recent = _FAILS[key] = [t for t in _FAILS.get(key, []) if now - t < _WINDOW]
+    if len(recent) >= _LIMITS[key[0]]: raise HTTPException(429, f"Too many wrong attempts. Try again in {int((_WINDOW - (now - recent[0])) / 60) + 1} minutes.")
+
+
+def session_cookie(request, response, token, max_age):
+    """Secure flag whenever the request came in over HTTPS (the public tunnel); plain http://127.0.0.1 keeps working."""
+    response.set_cookie("session", token, httponly=True, samesite="lax", max_age=max_age, secure=request.url.scheme == "https")
+
+
 @app.post("/api/login")
-def login(b: Login, response: Response, db=Depends(get_db)):
-    u = db.execute("SELECT * FROM users WHERE email=?", (b.email.strip().lower(),)).fetchone()
-    if not u or not check_pw(b.password, u["pw_hash"]): raise HTTPException(401, "Wrong email or password")
-    response.set_cookie("session", make_token(u["id"]), httponly=True, samesite="lax", max_age=SESSION_SECONDS)
+def login(b: Login, request: Request, response: Response, db=Depends(get_db)):
+    email = b.email.strip().lower(); keys = (f"e:{email}", f"i:{request.client.host if request.client else '?'}")
+    for k in keys: _too_many(k)
+    u = db.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
+    if not u or not check_pw(b.password, u["pw_hash"]):
+        for k in keys: _FAILS.setdefault(k, []).append(time.time())
+        raise HTTPException(401, "Wrong email or password")
+    session_cookie(request, response, make_token(u["id"]), SESSION_SECONDS)
     return {"role": u["role"], "name": u["name"]}
 
 
@@ -185,14 +195,27 @@ def change_password(b: PwChange, u=Depends(current_user), db=Depends(get_db)):
     db.execute("UPDATE users SET pw_hash=? WHERE id=?", (hash_pw(b.new), u["id"])); db.commit(); return {"ok": True}
 
 
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _identity(name, email):
+    """Trimmed name and lower-case email, or a 422 saying what is wrong."""
+    name, email = (name or "").strip(), (email or "").strip().lower()
+    if not name: raise HTTPException(422, "Please enter your name")
+    if len(name) > 100: raise HTTPException(422, "The name is too long (100 characters at most)")
+    if len(email) > 254 or not _EMAIL_RE.match(email): raise HTTPException(422, "Please enter a valid email address")
+    return name, email
+
+
 @app.post("/api/register")
-def register(b: Register, response: Response, db=Depends(get_db)):
+def register(b: Register, request: Request, response: Response, db=Depends(get_db)):
+    name, email = _identity(b.name, b.email)
     if len(b.password) < 8: raise HTTPException(422, "Password must be at least 8 characters")
     try:
-        cur = db.execute("INSERT INTO users(role,name,email,pw_hash,created) VALUES('patient',?,?,?,?)", (b.name.strip(), b.email.strip().lower(), hash_pw(b.password), datetime.now().isoformat(timespec="seconds")))
+        cur = db.execute("INSERT INTO users(role,name,email,pw_hash,created) VALUES('patient',?,?,?,?)", (name, email, hash_pw(b.password), datetime.now().isoformat(timespec="seconds")))
         db.execute("INSERT INTO patients(user_id) VALUES(?)", (cur.lastrowid,)); db.commit()
     except sqlite3.IntegrityError: raise HTTPException(409, "That email is already registered")
-    response.set_cookie("session", make_token(cur.lastrowid), httponly=True, samesite="lax", max_age=SESSION_SECONDS)
+    session_cookie(request, response, make_token(cur.lastrowid), SESSION_SECONDS)
     return {"role": "patient", "name": b.name}
 
 
@@ -205,8 +228,6 @@ def me(u=Depends(current_user), db=Depends(get_db)):
         u["onboarding"] = {"needs_intake": p["intake_json"] is None, "needs_scan": scans == 0, "needs_doctor": p["doctor_id"] is None, "doctor_id": p["doctor_id"]}
         pr = insights.progress(_scan_rows(db, u["id"])); u["scan_status"] = {"status": pr["status"], "due": pr["due"], "days_since": pr["days_since"], "next_due": pr["next_due"]}
     u["created"] = db.execute("SELECT created FROM users WHERE id=?", (u["id"],)).fetchone()["created"]
-    via = u.pop("via", None); adm = db.execute("SELECT id, name FROM users WHERE id=?", (via,)).fetchone() if via else None
-    u["viewing_as"] = {"admin_id": adm["id"], "admin_name": adm["name"]} if adm else None
     return u
 
 
@@ -277,7 +298,13 @@ def my_doctor_history(u=Depends(need("patient")), db=Depends(get_db)):
 def save_intake(b: Intake, u=Depends(need("patient")), db=Depends(get_db)):
     bad = [c for c in b.conditions if c not in insights.SYSTEMS]
     if bad: raise HTTPException(422, f"Unknown condition keys: {bad}")
-    d = b.model_dump(); d["bmi"] = insights.bmi(b.height_cm, b.weight_kg); d["saved"] = datetime.now().isoformat(timespec="seconds")
+    for val, lo, hi, label in ((b.height_cm, 50, 250, "Height (cm)"), (b.weight_kg, 10, 300, "Weight (kg)"), (b.age, 1, 120, "Age"), (b.cycle_days, 20, 45, "Cycle length (days)")):
+        if val is not None and not lo <= val <= hi: raise HTTPException(422, f"{label} must be between {lo} and {hi}")
+    d = b.model_dump(); d["geo"] = None
+    if b.use_weather and b.city.strip():                                  # the patient agreed: only the city name is sent, to the geocoder; the weather service later gets rounded coordinates only
+        d["geo"] = weather.geocode(b.city)
+        if not d["geo"]: raise HTTPException(422, "We could not find that city. Check the spelling, or untick the weather option.")
+    d["bmi"] = insights.bmi(b.height_cm, b.weight_kg); d["saved"] = datetime.now().isoformat(timespec="seconds")
     db.execute("UPDATE patients SET intake_json=? WHERE user_id=?", (json.dumps(d), u["id"])); db.commit(); return d
 
 
@@ -309,14 +336,15 @@ class ScanReq(BaseModel): front: str | None = None; left: str | None = None; rig
 
 def _decode_image(s):
     import cv2, numpy as np
-    raw = base64.b64decode(s.split(",", 1)[-1])
+    try: raw = base64.b64decode(s.split(",", 1)[-1], validate=False)
+    except (ValueError, TypeError): raise HTTPException(422, "That file could not be read as an image")
     if len(raw) > 15_000_000: raise HTTPException(413, "Photo is too large (max 15 MB)")
     img = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
     if img is None: raise HTTPException(422, "That file could not be read as an image")
     return img
 
 
-def finalize_report(rep, intake, counts, area):
+def finalize_report(rep, intake, counts, area, when=None, history=None, registry_id=None):
     """Adds what every real scan report carries: the simulated outlook (research prototype) and the measured accuracy of the scan, with low-reliability flags per zone.
     Shared by the scan endpoint and the demo seed so demo reports look exactly like real ones."""
     import scan as scanner
@@ -326,6 +354,15 @@ def finalize_report(rep, intake, counts, area):
         rep["accuracy"] = {"validation": acc["validation"], "photos": acc["photos"], "recall": acc["filtered"]["recall"], "precision": acc["filtered"]["precision"], "zone_match": acc["filtered"]["agree"]}
         for f in rep["findings"]:
             z = acc["zones"].get(f["zone"]); f["reliability"] = {**z, "low": z["recall"] < 0.3} if z else None
+    if intake and intake.get("use_weather") and intake.get("geo"):
+        w = weather.window(intake["geo"], when)                                            # local weather for the 7 days before the scan (only with the patient's consent)
+        if w: rep["weather"] = w
+    at = acne_types.for_scan((intake or {}).get("sex") or "", rep, registry_id)          # acne TYPES: hard-coded (registry person or sex template) until a type classifier exists
+    if at: rep["acne_types"] = at
+    rep["severity"] = skin_models.severity_tier(rep)                                   # Hayashi-style grade
+    rep["context"] = skin_models.context_analysis(intake, rep, when)                   # season, climate, sex, age, skin tone: explainable additive scores
+    rep["causes"] = causes.analyse(intake, rep, when, (history or []) + [{"date": (when or datetime.now()).isoformat(timespec="seconds"), "total": rep.get("total_spots", 0), "weather": rep.get("weather")}] if history is not None else None)   # why might the acne be there
+    rep["explanation"] = xai.explain_patient(intake, rep, {z: v["precision"] for z, v in acc["zones"].items()} if acc else None)   # modified Shapley explanation of the simulated outlook
     return rep
 
 
@@ -368,16 +405,18 @@ def fuse_views(images, spots):
         print("face fusion skipped:", type(e).__name__, e); return None
 
 
-def run_scan(images, intake):
+def run_scan(images, intake, history=None):
     """images: {view: BGR image}. Returns (report, parts) where parts = [{view, spots, preview, original}]. Raises 422 if a photo has no usable face.
     The spots of all photos are put on one face model and duplicates (the same spot seen from two angles) are counted once; if that is not possible the per-photo counts are added up."""
     import scan as scanner
     counts, area, parts, per_spots = {z: 0 for z in insights.ZONES}, {z: 0 for z in insights.ZONES}, [], {}
-    per_counts = {}
+    per_counts, type_counts = {}, {}
     for name, img in images.items():
         s_ = scanner.scan_image(img, None if name == "front" else name)
         if s_["status"] != "ok": raise HTTPException(422, f"{name} photo: {s_['message']}")
         per_counts[name] = s_["zone_counts"]; per_spots[name] = s_.get("spots", [])
+        tc = type_model.classify(img)                                       # RF-DETR acne-type detector: the type mix of this photo (None if the model file is not there)
+        if tc is not None: type_counts[name] = tc
         for z in insights.ZONES: counts[z] += s_["zone_counts"][z]; area[z] += s_["zone_area"][z]
         parts.append({"view": name, "spots": s_["total_spots"], "preview": s_["preview"], "original": img})
     fz = fuse_views(images, per_spots) if len(images) >= 2 else None; fusion = {"used": False}
@@ -392,7 +431,7 @@ def run_scan(images, intake):
         fusion = {"used": True, "photos_fused": sorted(fused_names), "photos_not_fused": fz["skipped"], "spots_in_photos": res["raw_total"], "unique_spots": res["unique_total"], "merged": res["merged"],
                   "coverage": {z: round(res["coverage_one_view"][z], 2) for z in res["coverage_one_view"]}, "coverage_two_angles": {z: round(res["coverage_two_views"][z], 2) for z in res["coverage_two_views"]},
                   "head_angles": {v["name"]: v["yaw"] for v in res["views"]}}
-    rep = insights.analyse_zones(counts, intake, area); rep["views"] = list(images); rep["zone_area"] = area; rep["fusion"] = fusion; finalize_report(rep, intake, counts, area)
+    rep = insights.analyse_zones(counts, intake, area); rep["views"] = list(images); rep["zone_area"] = area; rep["fusion"] = fusion; rep["view_totals"] = {p["view"]: p["spots"] for p in parts}; rep["type_counts"] = type_counts; finalize_report(rep, intake, counts, area, history=history)
     if fz: rep["_face3d"] = {"data": {**fz["data"], "summary": fusion}, "atlas": fz["atlas"]}
     return rep, parts
 
@@ -416,7 +455,7 @@ def scan(b: ScanReq, u=Depends(need("patient")), db=Depends(get_db)):
     if "front" not in views: raise HTTPException(422, "A front photo is required")
     first = db.execute("SELECT COUNT(*) FROM scans WHERE patient_id=?", (u["id"],)).fetchone()[0] == 0
     if first and len(views) < 3: raise HTTPException(422, "Your first scan needs all three angles: front, left side and right side")
-    rep, parts = run_scan({k: _decode_image(v) for k, v in views.items()}, _intake(db, u["id"])); f3 = rep.pop("_face3d", None)
+    rep, parts = run_scan({k: _decode_image(v) for k, v in views.items()}, _intake(db, u["id"]), [{"date": r["created"], "total": r["report"].get("total_spots", 0), "weather": r["report"].get("weather")} for r in _scan_rows(db, u["id"])]); f3 = rep.pop("_face3d", None)
     cur = db.execute("INSERT INTO scans(patient_id, created, report_json) VALUES(?,?,?)", (u["id"], datetime.now().isoformat(timespec="seconds"), json.dumps(rep))); sid = cur.lastrowid
     if f3: save_face3d(sid, f3)
     previews = []
@@ -427,22 +466,22 @@ def scan(b: ScanReq, u=Depends(need("patient")), db=Depends(get_db)):
 
 
 def _may_view_scan(u, patient_id, db):
-    """Face images of a scan: the patient who took it and every doctor that patient has had. Never admins, including an admin viewing as someone else."""
-    if u.get("via") or u["role"] == "admin": raise HTTPException(403, "Face photos are private to the patient and their doctors")
+    """Face images of a scan: the patient who took it and every doctor that patient has had. Never admins."""
+    if u["role"] == "admin": raise HTTPException(403, "Face photos are private to the patient and their doctors")
     return (u["role"] == "patient" and u["id"] == patient_id) or (u["role"] == "doctor" and db.execute("SELECT 1 FROM patient_doctors WHERE patient_id=? AND doctor_id=?", (patient_id, u["id"])).fetchone() is not None)
 
 
 @app.get("/api/scans/{sid}/photo/{view}/{kind}")
 def scan_photo(sid: int, view: str, kind: str, u=Depends(current_user), db=Depends(get_db)):
-    """A stored face photo. Allowed for the patient who took it and for every doctor that patient has had. Never for admins, including an admin viewing as someone else."""
-    if u.get("via") or u["role"] == "admin": raise HTTPException(403, "Face photos are private to the patient and their doctors")
+    """A stored face photo. Allowed for the patient who took it and for every doctor that patient has had. Never for admins."""
+    if u["role"] == "admin": raise HTTPException(403, "Face photos are private to the patient and their doctors")
     row = db.execute("SELECT s.patient_id, ph.sha FROM scans s JOIN scan_photos ph ON ph.scan_id=s.id WHERE s.id=? AND ph.view=? AND ph.kind=?", (sid, view, kind)).fetchone()
     if not row or not _may_view_scan(u, row["patient_id"], db): raise HTTPException(404, "Not found")
     return FileResponse(os.path.join(PHOTO_DIR, row["sha"][:2], row["sha"] + ".jpg"), media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
 
 
 def _face3d_file(sid, ext, u, db):
-    if u.get("via") or u["role"] == "admin": raise HTTPException(403, "Face photos are private to the patient and their doctors")
+    if u["role"] == "admin": raise HTTPException(403, "Face photos are private to the patient and their doctors")
     row = db.execute("SELECT patient_id FROM scans WHERE id=?", (sid,)).fetchone(); p = os.path.join(FACE3D_DIR, f"{sid}.{ext}")
     if not row or not _may_view_scan(u, row["patient_id"], db) or not os.path.exists(p): raise HTTPException(404, "Not found")
     return p
@@ -467,8 +506,100 @@ def my_scans(u=Depends(need("patient")), db=Depends(get_db)):
 
 @app.get("/api/patient/progress")
 def my_progress(u=Depends(need("patient")), db=Depends(get_db)):
-    pr = insights.progress(_scan_rows(db, u["id"])); pr["email_reminders"] = bool(db.execute("SELECT email_reminders FROM patients WHERE user_id=?", (u["id"],)).fetchone()[0])
+    pr = insights.progress(_scan_rows(db, u["id"])); pr["cycle"] = causes.cycle_signal(pr["series"], _intake(db, u["id"])); pr["weather_signal"] = skin_models.weather_signal(pr["series"]); pr["email_reminders"] = bool(db.execute("SELECT email_reminders FROM patients WHERE user_id=?", (u["id"],)).fetchone()[0])
     pr["email_live"] = mailer.configured(); return pr
+
+
+# ---------- acne types, the questionnaire and the 'why' ----------
+class Why(BaseModel): answers: dict[str, str | list[str]] = {}; sex: str = ""
+
+
+def _registry_id(db, pid):
+    """Demo accounts (patientNN@faceveda.local) are linked, in id order, to the hard-coded registry people; every other account gets the gender template."""
+    ids = [r["id"] for r in db.execute("SELECT id FROM users WHERE email LIKE 'patient%@faceveda.local' ORDER BY id")]; reg = acne_types.registry()["patients"]
+    return reg[ids.index(pid)]["id"] if pid in ids and ids.index(pid) < len(reg) else None
+
+
+def _clean_answers(answers):
+    """Keeps only known questions and known option values, so a crafted request cannot inject anything into the scoring."""
+    out = {}
+    for qid, a in answers.items():
+        q = questionnaire.BY_ID.get(qid); vals = a if isinstance(a, list) else [a]
+        ok = {o["v"] for o in q["opts"]} if q else ({"Female", "Male", "Other"} if qid == "sex" else None)
+        if ok is None: continue
+        vals = [v for v in vals if v in ok]
+        if vals: out[qid] = vals if (q and q["kind"] == "many") else vals[0]
+    return out
+
+
+def _latest(db, pid):
+    r = db.execute("SELECT id, report_json FROM scans WHERE patient_id=? ORDER BY id DESC LIMIT 1", (pid,)).fetchone()
+    if not r: return None
+    rep = json.loads(r["report_json"]); sex = (_intake(db, pid) or {}).get("sex") or ""
+    at = rep.get("acne_types") or acne_types.for_scan(sex, rep, _registry_id(db, pid))
+    return r["id"], rep, sex, at
+
+
+@app.get("/api/patient/acne")
+def my_acne(u=Depends(need("patient")), db=Depends(get_db)):
+    """The acne types of the latest scan, the questionnaire chosen for them, and the saved answer if the patient has done it."""
+    x = _latest(db, u["id"])
+    if not x or not x[3]: return {"types": None}
+    sid, rep, sex, at = x
+    return {"scan_id": sid, "types": at, "sex": sex, "questions": questionnaire.build(at["profile"]["set"], sex), "result": rep.get("acne_why"), "history": insights.why_list(_scan_rows(db, u["id"]))}
+
+
+@app.get("/api/patient/report.pdf")
+def my_report(u=Depends(need("patient")), db=Depends(get_db)):
+    """The patient's own latest scan, as a structured PDF."""
+    rows = _scan_rows(db, u["id"])
+    if not rows: raise HTTPException(409, "Take a face scan first")
+    series = [{"date": r["created"], "total": r["report"].get("total_spots", 0)} for r in rows]
+    pdf = report_pdf.build(u["name"], rows[-1]["report"], rows[-1]["report"].get("acne_why"), series)
+    return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="FaceVeda-report-{rows[-1]["created"][:10]}.pdf"', "Cache-Control": "private, no-store"})
+
+
+@app.post("/api/patient/acne/why")
+def my_acne_why(b: Why, u=Depends(need("patient")), db=Depends(get_db)):
+    x = _latest(db, u["id"])
+    if not x or not x[3]: raise HTTPException(409, "Take a face scan first")
+    sid, rep, sex, at = x; ans = _clean_answers(b.answers)
+    res = questionnaire.explain(at["profile"]["counts"], sex, ans, rep)
+    if rep.get("acne_why"): rep["acne_why_history"] = [rep["acne_why"]] + rep.get("acne_why_history", [])       # answering again keeps the earlier answers
+    rep["acne_why"] = {**res, "answers": ans, "created": datetime.now().isoformat(timespec="seconds")}
+    if "acne_types" not in rep: rep["acne_types"] = at
+    db.execute("UPDATE scans SET report_json=? WHERE id=?", (json.dumps(rep), sid)); db.commit(); return rep["acne_why"]
+
+
+def staff(u=Depends(current_user)):
+    if u["role"] not in ("doctor", "admin"): raise HTTPException(403, "doctor or admin access only")
+    return u
+
+
+@app.get("/api/acne/registry")
+def acne_registry(u=Depends(staff)):
+    """The 85 hard-coded people (pseudonyms only) with their left/front/right type counts, for the demo and for checking the questionnaire."""
+    R = acne_types.registry(); rows = []
+    for p in R["patients"]:
+        t = acne_types.totals(p["views"]); pr = acne_types.profile(t); rows.append({"id": p["id"], "views": p["views"], "estimated_views": p["estimated_views"], "totals": t, "profile": pr})
+    return {"note": R.get("note"), "source": R.get("source"), "patients": rows}
+
+
+def _reg_person(rid):
+    p = acne_types.registry_person(rid)
+    if not p: raise HTTPException(404, "No such registry person")
+    return p, acne_types.profile(acne_types.totals(p["views"]))
+
+
+@app.get("/api/acne/registry/{rid}/questionnaire")
+def acne_registry_questions(rid: str, sex: str = "", u=Depends(staff)):
+    p, pr = _reg_person(rid)
+    return {"id": rid, "types": {"views": p["views"], "profile": pr, "source": {"kind": "registry", "id": rid, "estimated_views": p["estimated_views"]}}, "sex": sex, "questions": questionnaire.build(pr["set"], sex)}
+
+
+@app.post("/api/acne/registry/{rid}/explain")
+def acne_registry_explain(rid: str, b: Why, u=Depends(staff)):
+    p, pr = _reg_person(rid); return questionnaire.explain(pr["counts"], b.sex, _clean_answers(b.answers), None)
 
 
 class Remind(BaseModel): enabled: bool
@@ -502,9 +633,16 @@ def book(b: Book, bg: BackgroundTasks, u=Depends(need("patient")), db=Depends(ge
         cur = db.execute("INSERT INTO appointments(doctor_id,patient_id,start_ts,end_ts,reason) VALUES(?,?,?,?,?)",
                          (p["doctor_id"], u["id"], b.start, ok[0][1].strftime("%Y-%m-%d %H:%M"), b.reason)); db.commit()
     except sqlite3.IntegrityError: raise HTTPException(409, "That slot was just taken")     # the unique index is the real guard against double booking
-    doc = db.execute("SELECT name FROM users WHERE id=?", (p["doctor_id"],)).fetchone()["name"]; em = db.execute("SELECT email FROM users WHERE id=?", (u["id"],)).fetchone()["email"]
-    bg.add_task(_email_in_background, em, u["name"], doc, t.strftime("%a %d %b, %I:%M %p"), f"appt-confirm:{cur.lastrowid}")
+    dr = db.execute("SELECT name, email FROM users WHERE id=?", (p["doctor_id"],)).fetchone(); doc = dr["name"]; em = db.execute("SELECT email FROM users WHERE id=?", (u["id"],)).fetchone()["email"]; when = t.strftime("%a %d %b, %I:%M %p")
+    bg.add_task(_email_in_background, em, u["name"], doc, when, f"appt-confirm:{cur.lastrowid}")
+    bg.add_task(_email_doctor_in_background, dr["email"], doc, u["name"], when, b.reason, f"appt-doctor:{cur.lastrowid}")      # the doctor hears about it too
     return {"id": cur.lastrowid, "start": b.start}
+
+
+def _email_doctor_in_background(to, doctor, patient, when, reason, key):
+    c = connect()
+    try: subj, body = mailer.appointment_booked_for_doctor(doctor, patient, when, reason); mailer.send_email(c, to, subj, body, "appt_doctor", key)
+    finally: c.close()
 
 
 def _email_in_background(to, patient, doctor, when, key):
@@ -538,7 +676,7 @@ class Resched(BaseModel): start: str; reason: str = ""
 def _own_appointment(db, aid, u):
     a = db.execute("SELECT a.*, pu.name AS patient_name, pu.email AS patient_email, du.name AS doctor_name, du.email AS doctor_email FROM appointments a "
                    "JOIN users pu ON pu.id=a.patient_id JOIN users du ON du.id=a.doctor_id WHERE a.id=?", (aid,)).fetchone()
-    mine = a and not u.get("via") and ((u["role"] == "patient" and a["patient_id"] == u["id"]) or (u["role"] == "doctor" and a["doctor_id"] == u["id"]))
+    mine = a and ((u["role"] == "patient" and a["patient_id"] == u["id"]) or (u["role"] == "doctor" and a["doctor_id"] == u["id"]))
     if not mine: raise HTTPException(404, "Not found")
     return a
 
@@ -584,11 +722,23 @@ def _resched_emails(p_email, p_name, d_email, d_name, old, new, by, reason, aid)
 
 
 @app.delete("/api/appointments/{aid}")
-def cancel(aid: int, u=Depends(current_user), db=Depends(get_db)):
+def cancel(aid: int, bg: BackgroundTasks, u=Depends(current_user), db=Depends(get_db)):
     a = db.execute("SELECT * FROM appointments WHERE id=?", (aid,)).fetchone()
     if not a or (u["role"] == "patient" and a["patient_id"] != u["id"]) or (u["role"] == "doctor" and a["doctor_id"] != u["id"]): raise HTTPException(404, "Not found")
     if a["status"] != "booked": raise HTTPException(409, "Only booked appointments can be cancelled")
-    db.execute("UPDATE appointments SET status='cancelled' WHERE id=?", (aid,)); db.commit(); return {"ok": True}
+    db.execute("UPDATE appointments SET status='cancelled' WHERE id=?", (aid,)); db.commit()
+    pu = db.execute("SELECT name, email FROM users WHERE id=?", (a["patient_id"],)).fetchone(); du = db.execute("SELECT name, email FROM users WHERE id=?", (a["doctor_id"],)).fetchone()
+    when = datetime.strptime(a["start_ts"], "%Y-%m-%d %H:%M").strftime("%a %d %b, %I:%M %p"); bg.add_task(_cancel_emails, pu["email"], pu["name"], du["email"], du["name"], when, u["role"], aid)
+    return {"ok": True}
+
+
+def _cancel_emails(p_email, p_name, d_email, d_name, when, by, aid):
+    """Tells the other side. The patient is told unless the patient cancelled; the doctor is told unless the doctor cancelled (an admin cancelling tells both)."""
+    c = connect()
+    try:
+        if by != "patient": subj, body = mailer.appointment_cancelled(p_name, d_name, when, by); mailer.send_email(c, p_email, subj, body, "appt_cancel", f"appt-cancel:{aid}:patient")
+        if by != "doctor": subj, body = mailer.appointment_cancelled_for_doctor(d_name, p_name, when); mailer.send_email(c, d_email, subj, body, "appt_cancel_doctor", f"appt-cancel:{aid}:doctor")
+    finally: c.close()
 
 
 # ---------- doctor ----------
@@ -621,7 +771,7 @@ def doctor_patient(pid: int, u=Depends(need("doctor")), db=Depends(get_db)):
     p = db.execute("SELECT u.id, u.name, u.email, p.doctor_id AS current_doctor_id FROM patients p JOIN users u ON u.id=p.user_id "
                    "WHERE p.user_id=? AND EXISTS(SELECT 1 FROM patient_doctors pd WHERE pd.patient_id=p.user_id AND pd.doctor_id=?)", (pid, u["id"])).fetchone()
     if not p: raise HTTPException(404, "Not your patient")
-    return {**dict(p), "is_current_doctor": p["current_doctor_id"] == u["id"], "intake": _intake(db, pid), "progress": insights.progress(_scan_rows(db, pid)),
+    return {**dict(p), "is_current_doctor": p["current_doctor_id"] == u["id"], "intake": _intake(db, pid), "progress": {**insights.progress(_scan_rows(db, pid)), "cycle": causes.cycle_signal(insights.progress(_scan_rows(db, pid))["series"], _intake(db, pid)), "weather_signal": skin_models.weather_signal(insights.progress(_scan_rows(db, pid))["series"])},
             "scans": _scans_with_photos(db, pid),
             "assignments": _appt_rows(db.execute("SELECT du.name AS doctor, pd.start_ts, pd.end_ts, pd.reason FROM patient_doctors pd JOIN users du ON du.id=pd.doctor_id WHERE pd.patient_id=? ORDER BY pd.id", (pid,))),
             "appointments": _appt_rows(db.execute(f"SELECT a.id, a.start_ts, a.end_ts, a.status, a.reason, a.note, a.note_ts, {RS}, du.name AS doctor FROM appointments a JOIN users du ON du.id=a.doctor_id "
@@ -677,39 +827,6 @@ def admin_patient(pid: int, u=Depends(need("admin")), db=Depends(get_db)):
     return {**dict(p), "intake": _intake(db, pid), "scan_summary": {"count": n, "last": last["created"] if last else None, "private": True},
             "assignments": _appt_rows(db.execute("SELECT du.name AS doctor, pd.start_ts, pd.end_ts, pd.reason FROM patient_doctors pd JOIN users du ON du.id=pd.doctor_id WHERE pd.patient_id=? ORDER BY pd.id", (pid,))),
             "appointments": _appt_rows(db.execute(f"SELECT a.id, a.start_ts, a.end_ts, a.status, a.reason, a.note, {RS}, du.name AS doctor FROM appointments a JOIN users du ON du.id=a.doctor_id WHERE a.patient_id=? ORDER BY a.start_ts DESC", (pid,)))}
-
-
-def admin_or_previewing_admin(u=Depends(current_user), db=Depends(get_db)):
-    """The admin, or an admin who is currently previewing someone else's screens (so they can jump straight to another preview)."""
-    if u["role"] == "admin" or (u.get("via") and db.execute("SELECT 1 FROM users WHERE id=? AND role='admin'", (u["via"],)).fetchone()): return u
-    raise HTTPException(403, "admin access only")
-
-
-@app.get("/api/admin/users")
-def admin_users(role: str = "doctor", u=Depends(admin_or_previewing_admin), db=Depends(get_db)):
-    """Doctors or patients the admin can view the interface as (read-only)."""
-    if role not in ("doctor", "patient"): raise HTTPException(422, "role must be doctor or patient")
-    if role == "doctor": q = "SELECT u.id, u.name, u.email, d.specialization AS detail FROM users u JOIN doctors d ON d.user_id=u.id ORDER BY u.name"
-    else: q = "SELECT u.id, u.name, u.email, COALESCE(du.name, 'no doctor yet') AS detail FROM users u JOIN patients p ON p.user_id=u.id LEFT JOIN users du ON du.id=p.doctor_id ORDER BY u.name"
-    return _appt_rows(db.execute(q))
-
-
-class ViewAs(BaseModel): user_id: int
-
-
-@app.post("/api/admin/view-as")
-def view_as(b: ViewAs, response: Response, u=Depends(need("admin")), db=Depends(get_db)):
-    t = db.execute("SELECT id, role, name FROM users WHERE id=? AND role IN ('doctor','patient')", (b.user_id,)).fetchone()
-    if not t: raise HTTPException(404, "No such doctor or patient")
-    response.set_cookie("session", make_token(t["id"], via=u["id"]), httponly=True, samesite="lax", max_age=VIEW_AS_SECONDS); return {"role": t["role"], "name": t["name"]}
-
-
-@app.post("/api/view-as/exit")
-def exit_view_as(request: Request, response: Response, db=Depends(get_db)):
-    uid, via = read_token(request.cookies.get("session", ""))
-    adm = db.execute("SELECT id, role FROM users WHERE id=? AND role='admin'", (via,)).fetchone() if via else None
-    if not adm: raise HTTPException(409, "You are not viewing as another user")
-    response.set_cookie("session", make_token(adm["id"]), httponly=True, samesite="lax", max_age=SESSION_SECONDS); return {"role": "admin"}
 
 
 @app.get("/api/admin/analytics")
@@ -798,10 +915,11 @@ def admin_stats(u=Depends(need("admin")), db=Depends(get_db)):
 
 @app.post("/api/admin/doctors")
 def admin_new_doctor(b: NewDoctor, u=Depends(need("admin")), db=Depends(get_db)):
+    name, email = _identity(b.name, b.email)
     if len(b.password) < 8: raise HTTPException(422, "Password must be at least 8 characters")
     if [f for f in b.focus if f not in insights.SYSTEMS]: raise HTTPException(422, "Unknown focus area")
     try:
-        cur = db.execute("INSERT INTO users(role,name,email,pw_hash,created) VALUES('doctor',?,?,?,?)", (b.name.strip(), b.email.strip().lower(), hash_pw(b.password), datetime.now().isoformat(timespec="seconds")))
+        cur = db.execute("INSERT INTO users(role,name,email,pw_hash,created) VALUES('doctor',?,?,?,?)", (name, email, hash_pw(b.password), datetime.now().isoformat(timespec="seconds")))
         db.execute("INSERT INTO doctors(user_id, specialization, focus) VALUES(?,?,?)", (cur.lastrowid, b.specialization, json.dumps(b.focus)))
         db.executemany("INSERT INTO availability(doctor_id,weekday,start,end,slot_minutes) VALUES(?,?,?,?,20)", [(cur.lastrowid, wd, "10:00", "13:00") for wd in range(5)]); db.commit()   # default Mon-Fri 10-13
     except sqlite3.IntegrityError: raise HTTPException(409, "That email is already registered")

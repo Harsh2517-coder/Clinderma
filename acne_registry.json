@@ -1,0 +1,2449 @@
+{
+"source": "Clinderma hand-annotated photos (8 lesion classes folded to 5 types; milia dropped)",
+"persons": 85,
+"side_to_front_ratio_median": {
+"left": 1.0,
+"right": 1.0
+},
+"note": "Hard-coded demo table: counts come from hand annotation; sides listed under estimated_views were not photographed and are inferred. Pseudonymous: no names, numbers or images.",
+"patients": [
+{
+"id": "P001",
+"views": {
+"left": {
+"comedone": 7,
+"papule": 2,
+"pustule": 1,
+"nodule": 1,
+"cyst": 0
+},
+"front": {
+"comedone": 4,
+"papule": 1,
+"pustule": 2,
+"nodule": 1,
+"cyst": 0
+},
+"right": {
+"comedone": 3,
+"papule": 1,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P002",
+"views": {
+"left": {
+"comedone": 1,
+"papule": 1,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 1,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P003",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 7,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 2,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P004",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"front"
+]
+},
+{
+"id": "P005",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 4,
+"pustule": 0,
+"nodule": 2,
+"cyst": 2
+},
+"front": {
+"comedone": 0,
+"papule": 4,
+"pustule": 0,
+"nodule": 2,
+"cyst": 2
+},
+"right": {
+"comedone": 0,
+"papule": 4,
+"pustule": 0,
+"nodule": 2,
+"cyst": 2
+}
+},
+"estimated_views": [
+"left",
+"front"
+]
+},
+{
+"id": "P006",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 7,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 0,
+"pustule": 3,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 1,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P007",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 5,
+"pustule": 0,
+"nodule": 1,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 0,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 2,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P008",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 0,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 0,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 0,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"right"
+]
+},
+{
+"id": "P009",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 2,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 2,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 2,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"front"
+]
+},
+{
+"id": "P010",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 9,
+"pustule": 1,
+"nodule": 4,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 13,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 5,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P011",
+"views": {
+"left": {
+"comedone": 2,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 2,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 6,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P012",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 0,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 1,
+"papule": 0,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P013",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"right"
+]
+},
+{
+"id": "P014",
+"views": {
+"left": {
+"comedone": 1,
+"papule": 1,
+"pustule": 4,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 1,
+"papule": 1,
+"pustule": 4,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 2,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left"
+]
+},
+{
+"id": "P015",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 2,
+"papule": 0,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 4,
+"papule": 0,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P016",
+"views": {
+"left": {
+"comedone": 1,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 1,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 1,
+"pustule": 0,
+"nodule": 1,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left"
+]
+},
+{
+"id": "P017",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"front"
+]
+},
+{
+"id": "P018",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 1,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 1,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 1,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"right"
+]
+},
+{
+"id": "P019",
+"views": {
+"left": {
+"comedone": 3,
+"papule": 12,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 6,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 12,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P020",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 1,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 1,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 1,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"right"
+]
+},
+{
+"id": "P021",
+"views": {
+"left": {
+"comedone": 2,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 5,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 5,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"right"
+]
+},
+{
+"id": "P022",
+"views": {
+"left": {
+"comedone": 9,
+"papule": 5,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 5,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 2,
+"papule": 11,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P023",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"right"
+]
+},
+{
+"id": "P024",
+"views": {
+"left": {
+"comedone": 2,
+"papule": 0,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 2,
+"papule": 0,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 6,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left"
+]
+},
+{
+"id": "P025",
+"views": {
+"left": {
+"comedone": 4,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 4,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 4,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"front"
+]
+},
+{
+"id": "P026",
+"views": {
+"left": {
+"comedone": 2,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 2,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 2,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"front"
+]
+},
+{
+"id": "P027",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 8,
+"pustule": 2,
+"nodule": 0,
+"cyst": 2
+},
+"front": {
+"comedone": 0,
+"papule": 8,
+"pustule": 2,
+"nodule": 0,
+"cyst": 2
+},
+"right": {
+"comedone": 0,
+"papule": 7,
+"pustule": 2,
+"nodule": 0,
+"cyst": 2
+}
+},
+"estimated_views": [
+"front"
+]
+},
+{
+"id": "P028",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P029",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 4,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 3,
+"papule": 5,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P030",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 4,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 4,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 3,
+"papule": 7,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left"
+]
+},
+{
+"id": "P031",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"right"
+]
+},
+{
+"id": "P032",
+"views": {
+"left": {
+"comedone": 3,
+"papule": 8,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 3,
+"papule": 8,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 3,
+"papule": 8,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"right"
+]
+},
+{
+"id": "P033",
+"views": {
+"left": {
+"comedone": 2,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 2,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 2,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"front",
+"right"
+]
+},
+{
+"id": "P034",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 3,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left"
+]
+},
+{
+"id": "P035",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 1,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"front"
+]
+},
+{
+"id": "P036",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"right"
+]
+},
+{
+"id": "P037",
+"views": {
+"left": {
+"comedone": 1,
+"papule": 7,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 5,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P038",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"front"
+]
+},
+{
+"id": "P039",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 5,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 5,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"right"
+]
+},
+{
+"id": "P040",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 5,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 5,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 5,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"right"
+]
+},
+{
+"id": "P041",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 7,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 5,
+"papule": 1,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 9,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P042",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"front"
+]
+},
+{
+"id": "P043",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"right"
+]
+},
+{
+"id": "P044",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"front"
+]
+},
+{
+"id": "P045",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 0,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 0,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 0,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left"
+]
+},
+{
+"id": "P046",
+"views": {
+"left": {
+"comedone": 3,
+"papule": 3,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 3,
+"papule": 3,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 3,
+"papule": 3,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"front"
+]
+},
+{
+"id": "P047",
+"views": {
+"left": {
+"comedone": 5,
+"papule": 6,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 5,
+"papule": 6,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 5,
+"papule": 6,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"front"
+]
+},
+{
+"id": "P048",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 1,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 1
+},
+"right": {
+"comedone": 1,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P049",
+"views": {
+"left": {
+"comedone": 4,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 7,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 3,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P050",
+"views": {
+"left": {
+"comedone": 1,
+"papule": 1,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 2,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 0,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P051",
+"views": {
+"left": {
+"comedone": 2,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 2,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 2,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P052",
+"views": {
+"left": {
+"comedone": 2,
+"papule": 2,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 2,
+"papule": 2,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 2,
+"papule": 2,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"right"
+]
+},
+{
+"id": "P053",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"front"
+]
+},
+{
+"id": "P054",
+"views": {
+"left": {
+"comedone": 6,
+"papule": 0,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 13,
+"papule": 1,
+"pustule": 3,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 13,
+"papule": 1,
+"pustule": 3,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"right"
+]
+},
+{
+"id": "P055",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 6,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 6,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 6,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"right"
+]
+},
+{
+"id": "P056",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 4,
+"pustule": 0,
+"nodule": 2,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 2,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 1,
+"pustule": 2,
+"nodule": 1,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P057",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 7,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"right"
+]
+},
+{
+"id": "P058",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 2,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 2,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 2,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"right"
+]
+},
+{
+"id": "P059",
+"views": {
+"left": {
+"comedone": 1,
+"papule": 0,
+"pustule": 0,
+"nodule": 1,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 2,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P060",
+"views": {
+"left": {
+"comedone": 3,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 3,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 2,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left"
+]
+},
+{
+"id": "P061",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P062",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 7,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 5,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P063",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 0,
+"pustule": 3,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 16,
+"pustule": 5,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 16,
+"pustule": 5,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"right"
+]
+},
+{
+"id": "P064",
+"views": {
+"left": {
+"comedone": 1,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 1,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 1,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"right"
+]
+},
+{
+"id": "P065",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 2,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 2,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"right"
+]
+},
+{
+"id": "P066",
+"views": {
+"left": {
+"comedone": 2,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 2,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 2,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"front"
+]
+},
+{
+"id": "P067",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 4,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 6,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P068",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 7,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 6,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"front"
+]
+},
+{
+"id": "P069",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 0,
+"pustule": 0,
+"nodule": 2,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 1,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 4,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"front"
+]
+},
+{
+"id": "P070",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 7,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left"
+]
+},
+{
+"id": "P071",
+"views": {
+"left": {
+"comedone": 4,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 6,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P072",
+"views": {
+"left": {
+"comedone": 3,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"right"
+]
+},
+{
+"id": "P073",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 3,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P074",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"front",
+"right"
+]
+},
+{
+"id": "P075",
+"views": {
+"left": {
+"comedone": 1,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 1,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 1,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"front"
+]
+},
+{
+"id": "P076",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 1,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 2,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 1,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"front"
+]
+},
+{
+"id": "P077",
+"views": {
+"left": {
+"comedone": 4,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 4,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 4,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"front",
+"right"
+]
+},
+{
+"id": "P078",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 1,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 1,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 1,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"right"
+]
+},
+{
+"id": "P079",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 2,
+"pustule": 1,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 0,
+"pustule": 2,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"front"
+]
+},
+{
+"id": "P080",
+"views": {
+"left": {
+"comedone": 6,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 6,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 6,
+"papule": 1,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"front",
+"right"
+]
+},
+{
+"id": "P081",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 10,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 5,
+"papule": 6,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 2,
+"papule": 8,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P082",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 4,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 5,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": []
+},
+{
+"id": "P083",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 2,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"front",
+"right"
+]
+},
+{
+"id": "P084",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 12,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 0,
+"papule": 12,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 12,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+}
+},
+"estimated_views": [
+"left",
+"right"
+]
+},
+{
+"id": "P085",
+"views": {
+"left": {
+"comedone": 0,
+"papule": 3,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"front": {
+"comedone": 4,
+"papule": 0,
+"pustule": 0,
+"nodule": 0,
+"cyst": 0
+},
+"right": {
+"comedone": 0,
+"papule": 6,
+"pustule": 0,
+"nodule": 2,
+"cyst": 0
+}
+},
+"estimated_views": []
+}
+]
+}
